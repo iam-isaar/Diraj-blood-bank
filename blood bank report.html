@@ -1,0 +1,1812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blood Bank Cross Match Report</title>
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#d62828">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Blood Bank MIS">
+    <!-- SheetJS for Excel Export -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    <!-- Admin Authentication -->
+    <script src="admin-auth.js"></script>
+    <!-- Local Storage Utility -->
+    <script src="storage-utility.js"></script>
+    <style>
+        /* CSS Variables */
+        :root {
+            --primary-color: #d62828;
+            --secondary-color: #b00000;
+            --bg-light: #f5f5f5;
+            --bg-dark: #1a1a2e;
+            --text-light: #333;
+            --text-dark: #e8e8e8;
+            --card-light: #ffffff;
+            --card-dark: rgba(30, 30, 50, 0.85);
+            --border-light: #e0e0e0;
+            --border-dark: rgba(255, 255, 255, 0.2);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+            font-size: 12px;
+        }
+        
+        body {
+            padding: 4px;
+            background-color: var(--bg-light);
+            transition: background-color 0.3s ease;
+        }
+
+        body.dark-mode {
+            background-color: var(--bg-dark);
+        }
+        
+        .container {
+            width: 21cm; /* A4 width */
+            min-height: auto;
+            margin: 0 auto;
+            background-color: var(--card-light);
+            padding: 10px 12px 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            border-radius: 12px;
+            transition: background 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        body.dark-mode .container {
+            background-color: var(--card-dark);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+        
+        .blood-bank-header {
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 6px;
+            padding: 12px 16px;
+            background: linear-gradient(135deg, #d62828 0%, #b00000 45%, #7a0000 100%);
+            color: white;
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.25);
+            box-shadow: 0 14px 35px rgba(140, 0, 0, 0.2);
+        }
+
+        .blood-bank-header::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(120deg, rgba(255,255,255,0.2), transparent 40%, rgba(255,255,255,0.08));
+            pointer-events: none;
+        }
+
+        .blood-bank-header::after {
+            content: "";
+            position: absolute;
+            right: -30px;
+            top: -20px;
+            width: 180px;
+            height: 180px;
+            border: 2px solid rgba(255,255,255,0.16);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .header-logo-wrap {
+            position: relative;
+            z-index: 1;
+            flex: 0 0 112px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.96);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.16);
+        }
+
+        .header-logo {
+            width: 92px;
+            height: 92px;
+            object-fit: contain;
+            border-radius: 50%;
+        }
+
+        .header-content {
+            position: relative;
+            z-index: 1;
+            flex: 1;
+        }
+
+        .header-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 8px;
+            padding: 5px 10px;
+            border-radius: 999px;
+            background: rgba(255,255,255,0.16);
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: #ffe9e9;
+        }
+
+        .header-title {
+            margin-bottom: 6px;
+            font-size: 24px;
+            font-weight: 800;
+            line-height: 1.1;
+            letter-spacing: 1.4px;
+            text-transform: uppercase;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .header-subtitle {
+            margin-bottom: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #ffe7e7;
+            letter-spacing: 0.6px;
+        }
+
+        .header-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .header-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 9px;
+            border-radius: 999px;
+            background: rgba(255,255,255,0.16);
+            font-size: 10px;
+            font-weight: 700;
+        }
+
+        .header-medical {
+            position: relative;
+            z-index: 1;
+            min-width: 180px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .ecg-line {
+            width: 100%;
+            max-width: 180px;
+            height: 42px;
+        }
+
+        .header-drop {
+            position: absolute;
+            right: 6px;
+            bottom: 2px;
+            width: 34px;
+            height: 34px;
+            opacity: 0.95;
+        }
+        
+        .hospital-details {
+            text-align: center;
+            font-size: 14px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .hospital-contact {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 6px;
+            margin-bottom: 8px;
+            padding: 6px 8px;
+            background: linear-gradient(135deg, #f8f8f8, #efefef);
+            border: 1px solid #e0e0e0;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #444;
+        }
+
+        .contact-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 10px;
+            border-radius: 999px;
+            background: rgba(173, 0, 0, 0.06);
+            color: #7a0000;
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+            color: #c00;
+            font-size: 15px;
+        }
+        
+        .form-section {
+            margin-bottom: 10px;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+        }
+        
+        .form-section h2 {
+            margin-bottom: 8px;
+            color: #c00;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 2px;
+            font-size: 13px;
+        }
+        
+        .form-row {
+            display: flex;
+            flex-wrap: wrap;
+            margin-bottom: 6px;
+        }
+        
+        .form-group {
+            flex: 1;
+            min-width: 180px;
+            margin-right: 8px;
+            margin-bottom: 6px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 2px;
+            font-weight: bold;
+        }
+        
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 4px;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+            font-size: 11px;
+        }
+        
+        .auto-gen-field {
+            background-color: #f0f0f0;
+            font-weight: bold;
+        }
+        
+        .buttons {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin: 8px 0 4px;
+        }
+        
+        button {
+            padding: 7px 12px;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 12px;
+        }
+        
+        #savePatientBtn {
+            background-color: #4CAF50;
+            color: white;
+        }
+        
+        #saveAllBtn {
+            background-color: #2196F3;
+            color: white;
+        }
+        
+        #printBtn {
+            background-color: #ff9800;
+            color: white;
+        }
+        
+        #resetBtn {
+            background-color: #f44336;
+            color: white;
+        }
+        
+        /* Report styling */
+        #report {
+            display: none;
+            margin-top: 10px;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            background-color: white;
+        }
+        
+        .report-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+        
+        .patient-info {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 6px;
+            margin-bottom: 10px;
+            padding: 10px;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+        }
+
+        .patient-info-header {
+            font-weight: 700;
+            color: #d62828;
+            margin-bottom: 8px;
+            padding-bottom: 5px;
+            border-bottom: 2px solid #d62828;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .underline {
+            text-decoration: underline;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 10px;
+            font-size: 10px;
+        }
+        
+        table, th, td {
+            border: 1px solid #ddd;
+        }
+        
+        th, td {
+            padding: 4px;
+            text-align: left;
+        }
+        
+        th {
+            background-color: #f2f2f2;
+        }
+        
+        .instructions {
+            margin-top: 15px;
+            font-size: 10px;
+            line-height: 1.2;
+        }
+        
+        .instructions h3 {
+            font-size: 11px;
+            margin-top: 8px;
+            margin-bottom: 4px;
+        }
+        
+        .instructions p {
+            margin-bottom: 4px;
+        }
+        
+        .footer {
+            margin-top: 20px;
+            padding-top: 10px;
+            border-top: 1px solid #ddd;
+            font-size: 10px;
+        }
+        
+        .signatures {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 30px;
+            margin-bottom: 10px;
+        }
+        
+        .signature-box {
+            text-align: center;
+            width: 30%;
+        }
+        
+        .signature-line {
+            border-top: 1px solid #000;
+            margin-top: 40px;
+            padding-top: 5px;
+        }
+        
+        .footer-note {
+            text-align: center;
+            margin-top: 15px;
+            font-style: italic;
+        }
+        
+        .hospital-address {
+            text-align: center;
+            margin-top: 5px;
+            font-weight: bold;
+        }
+
+        /* Doctor Section Styles */
+        .doctor-section {
+            margin-top: 20px;
+            padding: 15px;
+            text-align: center;
+            page-break-inside: avoid;
+        }
+
+        .doctor-divider {
+            margin: 5px 0;
+            color: #333;
+            font-size: 12px;
+        }
+
+        .doctor-title {
+            font-weight: bold;
+            font-size: 14px;
+            margin: 10px 0;
+            color: #1a1a2e;
+        }
+
+        .doctor-info {
+            margin: 10px 0;
+        }
+
+        .doctor-name {
+            font-weight: bold;
+            font-size: 16px;
+            margin-bottom: 5px;
+            color: #1a1a2e;
+        }
+
+        .doctor-qualification {
+            font-size: 14px;
+            color: #555;
+        }
+
+        .doctor-signature-line {
+            margin-top: 20px;
+            font-size: 12px;
+            color: #333;
+        }
+
+        /* Edit Doctor Button */
+        .edit-doctor-btn {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 12px 20px;
+            background-color: #d62828;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            z-index: 1000;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+
+        .edit-doctor-btn:hover {
+            background-color: #b00000;
+        }
+
+        /* Modal Styles */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            z-index: 2000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #ddd;
+            padding-bottom: 10px;
+        }
+
+        .modal-header h3 {
+            margin: 0;
+            color: #1a1a2e;
+        }
+
+        .close-modal {
+            font-size: 24px;
+            cursor: pointer;
+            color: #999;
+        }
+
+        .close-modal:hover {
+            color: #333;
+        }
+
+        .modal-body .form-group {
+            margin-bottom: 15px;
+        }
+
+        .modal-body label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .modal-body input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .modal-footer {
+            margin-top: 20px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .modal-footer button {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .modal-footer button:first-child {
+            background-color: #d62828;
+            color: white;
+        }
+
+        .modal-footer button:first-child:hover {
+            background-color: #b00000;
+        }
+
+        .modal-footer button:last-child {
+            background-color: #ddd;
+            color: #333;
+        }
+
+        .modal-footer button:last-child:hover {
+            background-color: #ccc;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px;
+            background-color: #4CAF50;
+            color: white;
+            border-radius: 5px;
+            display: none;
+            z-index: 1000;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        
+        @page {
+            size: A4 portrait;
+            margin: 10mm;
+        }
+
+        @media print {
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            html, body {
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+                height: auto !important;
+                background: white !important;
+                color: black !important;
+            }
+
+            body {
+                padding: 0;
+                background: white;
+            }
+
+            body * {
+                visibility: hidden;
+            }
+
+            #crossMatchForm,
+            .buttons,
+            .notification,
+            .no-print,
+            .edit-doctor-btn,
+            .modal {
+                display: none !important;
+            }
+
+            #report, #report * {
+                visibility: visible;
+            }
+
+            #report {
+                display: block !important;
+                position: static;
+                width: 100% !important;
+                max-width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                border: none !important;
+                font-size: 8pt;
+                line-height: 1.2;
+                page-break-inside: avoid;
+                break-inside: avoid;
+            }
+
+            .container {
+                width: 100% !important;
+                max-width: 100% !important;
+                min-height: auto;
+                box-shadow: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                border-radius: 0 !important;
+            }
+
+            /* Header Styles */
+            .blood-bank-header {
+                padding: 4px 6px !important;
+                margin-bottom: 2px !important;
+                gap: 6px !important;
+            }
+
+            .header-logo-wrap {
+                flex: 0 0 50px !important;
+                padding: 3px !important;
+            }
+
+            .header-logo {
+                width: 44px !important;
+                height: 44px !important;
+            }
+
+            .header-title {
+                font-size: 11pt !important;
+                margin-bottom: 2px !important;
+                line-height: 1.1 !important;
+            }
+
+            .header-subtitle {
+                font-size: 7pt !important;
+                margin-bottom: 2px !important;
+            }
+
+            .header-pill {
+                font-size: 6pt !important;
+                padding: 2px 4px !important;
+                gap: 3px !important;
+            }
+
+            .header-badge {
+                display: none !important;
+            }
+
+            .ecg-line {
+                max-width: 70px !important;
+                height: 18px !important;
+            }
+
+            .header-drop {
+                width: 14px !important;
+                height: 14px !important;
+            }
+
+            /* Hospital Info */
+            .hospital-details {
+                font-size: 8pt !important;
+                margin-bottom: 2px !important;
+                font-weight: bold !important;
+            }
+
+            .hospital-contact {
+                font-size: 7pt !important;
+                margin-bottom: 4px !important;
+                padding: 3px 6px !important;
+            }
+
+            .contact-chip {
+                font-size: 7pt !important;
+                padding: 2px 6px !important;
+            }
+
+            /* Report Header */
+            .report-header {
+                margin-bottom: 4px !important;
+                padding: 4px 0 !important;
+            }
+
+            .report-header h2 {
+                font-size: 10pt !important;
+                margin: 0 !important;
+                color: #c00 !important;
+            }
+
+            .report-header p {
+                font-size: 8pt !important;
+                margin: 0 !important;
+            }
+
+            /* Patient Info */
+            .patient-info {
+                gap: 3px !important;
+                margin-bottom: 6px !important;
+                padding: 6px !important;
+                background: #f8f9fa !important;
+                border: 1px solid #dee2e6 !important;
+                border-radius: 4px !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+
+            .patient-info-header {
+                font-weight: 700 !important;
+                color: #d62828 !important;
+                margin-bottom: 4px !important;
+                padding-bottom: 2px !important;
+                border-bottom: 1px solid #d62828 !important;
+                font-size: 8pt !important;
+                text-transform: uppercase !important;
+                letter-spacing: 0.3px !important;
+            }
+
+            .patient-info div {
+                white-space: normal;
+                word-wrap: break-word;
+                word-break: break-word;
+                font-size: 8pt !important;
+                line-height: 1.3 !important;
+            }
+
+            .patient-info strong {
+                color: #1a2a6c !important;
+                font-weight: 700 !important;
+            }
+
+            /* Table Styles */
+            h3 {
+                font-size: 9pt !important;
+                margin: 4px 0 !important;
+                color: #333 !important;
+            }
+
+            table {
+                font-size: 8pt !important;
+                margin-bottom: 6px !important;
+                width: 100% !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+
+            th, td {
+                padding: 3px 4px !important;
+                font-size: 8pt !important;
+                line-height: 1.2 !important;
+            }
+
+            th {
+                font-size: 8pt !important;
+                font-weight: bold !important;
+                background-color: #f2f2f2 !important;
+            }
+
+            /* Footer */
+            .footer {
+                margin-top: 8px !important;
+                padding-top: 4px !important;
+                font-size: 7pt !important;
+                border-top: 1px solid #ddd !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+
+            .footer-note {
+                margin-top: 4px !important;
+                font-size: 7pt !important;
+                line-height: 1.3 !important;
+            }
+
+            .hospital-address {
+                margin-top: 4px !important;
+                font-size: 7pt !important;
+                font-weight: bold !important;
+            }
+
+            /* Doctor Section */
+            .doctor-section {
+                margin-top: 8px !important;
+                padding: 6px !important;
+                text-align: center !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+
+            .doctor-divider {
+                font-size: 8pt !important;
+                margin: 4px 0 !important;
+                color: #333 !important;
+            }
+
+            .doctor-title {
+                font-size: 9pt !important;
+                margin: 4px 0 !important;
+                color: #1a1a2e !important;
+                font-weight: bold !important;
+            }
+
+            .doctor-name {
+                font-size: 10pt !important;
+                margin-bottom: 2px !important;
+                color: #1a1a2e !important;
+                font-weight: bold !important;
+            }
+
+            .doctor-qualification {
+                font-size: 8pt !important;
+                color: #555 !important;
+            }
+
+            .doctor-signature-line {
+                margin-top: 8px !important;
+                font-size: 8pt !important;
+                color: #333 !important;
+            }
+
+            /* Remove unnecessary breaks */
+            br {
+                display: none !important;
+            }
+
+            /* Ensure no page breaks within critical sections */
+            .blood-bank-header,
+            .hospital-details,
+            .hospital-contact,
+            .report-header,
+            .patient-info,
+            table,
+            .footer,
+            .doctor-section {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+
+            /* Optimize for A4 - ensure content fits */
+            #report {
+                max-height: 277mm !important;
+                overflow: hidden !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="notification" id="notification">Data saved successfully!</div>
+    
+    <div class="container">
+        <div class="blood-bank-header">
+            <div class="header-logo-wrap">
+                <img src="logo.jpeg" alt="DIRAJ BLOOD BANK logo" class="header-logo">
+            </div>
+            <div class="header-content">
+                <div class="header-badge">Certified Medical Institution</div>
+                <div class="header-title">DIRAJ BLOOD BANK</div>
+                <div class="header-subtitle">Professional blood collection, cross matching, and transfusion support</div>
+                <div class="header-meta">
+                    <span class="header-pill">24/7 Care</span>
+                    <span class="header-pill">Safe &amp; Secure</span>
+                    <span class="header-pill">Trusted Service</span>
+                </div>
+            </div>
+            <div class="header-medical" aria-hidden="true">
+                <svg class="ecg-line" viewBox="0 0 220 60" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M0 30 L18 30 L30 18 L42 42 L54 24 L66 30 L78 30 L90 12 L108 48 L120 30 L138 30 L150 18 L162 42 L174 24 L186 30 L198 30 L216 18 L220 30" fill="none" stroke="rgba(255,255,255,0.95)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+                </svg>
+                <svg class="header-drop" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M32 6c-8 10-18 19-18 31a18 18 0 1036 0c0-12-10-21-18-31z" fill="rgba(255,255,255,0.95)"></path>
+                </svg>
+            </div>
+        </div>
+        <div class="hospital-contact">
+            <span class="contact-chip">Contact: 03007508341, 03456508341</span>
+        </div>
+        <h1>Blood Bank Cross Match Report</h1>
+        
+        <form id="crossMatchForm">
+            <div class="form-section">
+                <h2>Patient Information</h2>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="patientName">Patient Name</label>
+                        <input type="text" id="patientName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="husbandFatherName">Husband/Father Name</label>
+                        <input type="text" id="husbandFatherName">
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="age">Age</label>
+                        <input type="text" id="age" placeholder="e.g., 85Y">
+                    </div>
+                    <div class="form-group">
+                        <label for="gender">Gender</label>
+                        <select id="gender">
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="contact">Contact</label>
+                        <input type="text" id="contact">
+                    </div>
+                    <div class="form-group">
+                        <label for="address">Address</label>
+                        <input type="text" id="address">
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="mrNumber">MR Number</label>
+                        <input type="text" id="mrNumber">
+                    </div>
+                    <div class="form-group">
+                        <label for="cnicNumber">CNIC Number</label>
+                        <input type="text" id="cnicNumber" placeholder="XXXXX-XXXXXXX-X">
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="serialNo">Serial No</label>
+                        <input type="text" id="serialNo" class="auto-gen-field" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label for="advisedBy">Advised By</label>
+                        <input type="text" id="advisedBy">
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="time">Time</label>
+                        <input type="text" id="time" placeholder="e.g., 01:30">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="form-section">
+                <h2>Test Results</h2>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="recipientBloodGroup">Recipient Blood Group</label>
+                        <select id="recipientBloodGroup">
+                            <option value="A+ve">A+ve</option>
+                            <option value="A-ve">A-ve</option>
+                            <option value="B+ve">B+ve</option>
+                            <option value="B-ve">B-ve</option>
+                            <option value="AB+ve">AB+ve</option>
+                            <option value="AB-ve">AB-ve</option>
+                            <option value="O+ve">O+ve</option>
+                            <option value="O-ve">O-ve</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="recipientRhFactor">Recipient Rh Factor</label>
+                        <select id="recipientRhFactor">
+                            <option value="POSITIVE">POSITIVE</option>
+                            <option value="NEGATIVE">NEGATIVE</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="donorName">Donor Name</label>
+                        <input type="text" id="donorName">
+                    </div>
+                    <div class="form-group">
+                        <label for="donorBloodGroup">Donor Blood Group</label>
+                        <select id="donorBloodGroup">
+                            <option value="A+ve">A+ve</option>
+                            <option value="A-ve">A-ve</option>
+                            <option value="B+ve">B+ve</option>
+                            <option value="B-ve">B-ve</option>
+                            <option value="AB+ve">AB+ve</option>
+                            <option value="AB-ve">AB-ve</option>
+                            <option value="O+ve">O+ve</option>
+                            <option value="O-ve">O-ve</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="donorRhFactor">Donor Rh Factor</label>
+                        <select id="donorRhFactor">
+                            <option value="POSITIVE">POSITIVE</option>
+                            <option value="NEGATIVE">NEGATIVE</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="bloodBagNo">Blood Bag No</label>
+                        <input type="text" id="bloodBagNo">
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="dateOfBleeding">Date of Bleeding</label>
+                        <input type="date" id="dateOfBleeding">
+                    </div>
+                    <div class="form-group">
+                        <label for="bloodProduct">Blood Product</label>
+                        <select id="bloodProduct">
+                            <option value="WHOLE BLOOD">WHOLE BLOOD</option>
+                            <option value="PACKED RED BLOOD CELLS">PACKED RED BLOOD CELLS</option>
+                            <option value="FRESH FROZEN PLASMA">FRESH FROZEN PLASMA</option>
+                            <option value="PLATELETS">PLATELETS</option>
+                            <option value="CRYOPRECIPITATE">CRYOPRECIPITATE</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="crossMatch">Cross Match</label>
+                        <select id="crossMatch">
+                            <option value="COMPATIBLE">COMPATIBLE</option>
+                            <option value="INCOMPATIBLE">INCOMPATIBLE</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="form-section">
+                <h2>Test Results (Continued)</h2>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="hbsag">HBsAg</label>
+                        <select id="hbsag">
+                            <option value="Non-Reactive">Non-Reactive</option>
+                            <option value="Reactive">Reactive</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="antiHcv">Anti HCV</label>
+                        <select id="antiHcv">
+                            <option value="Non-Reactive">Non-Reactive</option>
+                            <option value="Reactive">Reactive</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="antiHiv">Anti HIV 1&2</label>
+                        <select id="antiHiv">
+                            <option value="Non-Reactive">Non-Reactive</option>
+                            <option value="Reactive">Reactive</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="syphilis">Syphilis</label>
+                        <select id="syphilis">
+                            <option value="Non-reactive">Non-reactive</option>
+                            <option value="Reactive">Reactive</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="malarialAntigen">Malarial Antigen (Whole Blood)</label>
+                        <select id="malarialAntigen">
+                            <option value="Negative">Negative</option>
+                            <option value="Positive">Positive</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="buttons">
+                <button type="button" id="darkModeBtn" title="Toggle Dark Mode">🌙</button>
+                <button type="button" onclick="window.location.href='index.html'">← Back to Dashboard</button>
+                <button type="button" id="savePatientBtn">Save Patient Only</button>
+                <button type="button" id="saveAllBtn">Save All Data</button>
+                <button type="button" id="printBtn">Generate Report</button>
+                <button type="reset" id="resetBtn">Reset Form</button>
+            </div>
+        </form>
+        
+        <div id="report">
+            <div class="blood-bank-header">
+                <div class="header-logo-wrap">
+                    <img src="logo.jpeg" alt="DIRAJ BLOOD BANK logo" class="header-logo">
+                </div>
+                <div class="header-content">
+                    <div class="header-title">DIRAJ BLOOD BANK</div>
+                    <div class="header-subtitle">Professional blood collection, cross matching, and transfusion support</div>
+                    <div class="header-meta">
+                        <span class="header-pill">24/7 Care</span>
+                        <span class="header-pill">Safe &amp; Secure</span>
+                        <span class="header-pill">Trusted Service</span>
+                    </div>
+                </div>
+                <div class="header-medical" aria-hidden="true">
+                    <svg class="ecg-line" viewBox="0 0 220 60" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M0 30 L18 30 L30 18 L42 42 L54 24 L66 30 L78 30 L90 12 L108 48 L120 30 L138 30 L150 18 L162 42 L174 24 L186 30 L198 30 L216 18 L220 30" fill="none" stroke="rgba(255,255,255,0.95)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+                    </svg>
+                    <svg class="header-drop" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M32 6c-8 10-18 19-18 31a18 18 0 1036 0c0-12-10-21-18-31z" fill="rgba(255,255,255,0.95)"></path>
+                    </svg>
+                </div>
+            </div>
+            <div class="hospital-details">
+                Opposite DHO HOSPITAL, GOJRA ROAD, JHANG
+            </div>
+            <div class="hospital-contact">
+                <span class="contact-chip">Contact: 03007508341, 03456508341</span>
+            </div>
+            <div class="report-header">
+                <div>
+                    <h2>CROSS MATCH REPORT</h2>
+                </div>
+                <div>
+                    <p>Date: <span id="reportDate"></span></p>
+                </div>
+            </div>
+            
+            <div class="patient-info">
+                <div class="patient-info-header">Patient Information</div>
+                <div><strong>Patient Name:</strong> <span id="reportPatientName"></span></div>
+                <div><strong>Father Name:</strong> <span id="reportHusbandFather"></span></div>
+                <div><strong>CNIC Number:</strong> <span id="reportCnicNumber"></span></div>
+                <div><strong>Contact Number:</strong> <span id="reportContact"></span></div>
+                <div><strong>Complete Address:</strong> <span id="reportAddress"></span></div>
+                <div><strong>Age:</strong> <span id="reportAge"></span> <strong>Gender:</strong> <span id="reportGender"></span></div>
+                <div><strong>Blood Group:</strong> <span id="reportBloodGroup"></span></div>
+                <div><strong>Date of Bleeding:</strong> <span id="reportDateOfBleeding"></span></div>
+                <div><strong>MR No:</strong> <span id="reportMrNo"></span></div>
+                <div><strong>Serial No:</strong> <span id="reportSerialNo"></span></div>
+                <div><strong>Advised by:</strong> <span id="reportAdvisedBy"></span></div>
+                <div><strong>Time:</strong> <span id="reportTime"></span></div>
+            </div>
+            <br>
+            <h3>TEST CURRENT RESULTS</h3>
+            <br>
+            <table>
+                <tr>
+                    <th>Parameter</th>
+                    <th>Result</th>
+                </tr>
+                <tr>
+                    <td>Recipient Name</td>
+                    <td id="reportRecipientName"></td>
+                </tr>
+                <tr>
+                    <td>Recipient Blood Group</td>
+                    <td id="reportRecipientBloodGroup"></td>
+                </tr>
+                <tr>
+                    <td>Recipient RH Factor</td>
+                    <td id="reportRecipientRh"></td>
+                </tr>
+                <tr>
+                    <td>Donor Name</td>
+                    <td id="reportDonorName"></td>
+                </tr>
+                <tr>
+                    <td>Donor Blood Group</td>
+                    <td id="reportDonorBloodGroup"></td>
+                </tr>
+                <tr>
+                    <td>Donor Rh Factor</td>
+                    <td id="reportDonorRh"></td>
+                </tr>
+                <tr>
+                    <td>Blood Bag No</td>
+                    <td id="reportBloodBagNo"></td>
+                </tr>
+                <tr>
+                    <td>Date of Bleeding</td>
+                    <td id="reportDateOfBleeding"></td>
+                </tr>
+                <tr>
+                    <td>Blood Product</td>
+                    <td id="reportBloodProduct"></td>
+                </tr>
+                <tr>
+                    <td>Cross Match</td>
+                    <td id="reportCrossMatch"></td>
+                </tr>
+                <tr>
+                    <td>HBsAg</td>
+                    <td id="reportHbsag"></td>
+                </tr>
+                <tr>
+                    <td>Anti HCV</td>
+                    <td id="reportAntiHcv"></td>
+                </tr>
+                <tr>
+                    <td>Anti HIV 1&2</td>
+                    <td id="reportAntiHiv"></td>
+                </tr>
+                <tr>
+                    <td>Syphilis</td>
+                    <td id="reportSyphilis"></td>
+                </tr>
+                <tr>
+                    <td>Malarial Antigen (Whole Blood)</td>
+                    <td id="reportMalarialAntigen"></td>
+                </tr>
+            </table>
+            <br>
+            <div class="footer">
+                <p class="footer-note">Please correlate clinically. Electronically Verified Report. No signature(s) required. Not valid for legal proceedings.</p>
+              <br>
+                <div class="hospital-address">
+                    ADDRESS: Opposite DHO HOSPITAL, GOJRA ROAD, JHANG
+                </div>
+            </div>
+            
+            <div class="doctor-section">
+                <div class="doctor-divider">-----------------------------------------</div>
+                <div class="doctor-title">Reviewed / Authorized By</div>
+                <div class="doctor-info">
+                    <div class="doctor-name" id="reportDoctorName">Dr M. Arif Usman Tahir Malik</div>
+                    <div class="doctor-qualification" id="reportDoctorQualification">MBBS, RMP</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Doctor Info Edit Modal -->
+    <div id="doctorEditModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Edit Doctor Information</h3>
+                <span class="close-modal" onclick="closeDoctorModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="editDoctorName">Doctor Name:</label>
+                    <input type="text" id="editDoctorName" placeholder="Enter doctor name">
+                </div>
+                <div class="form-group">
+                    <label for="editDoctorQualification">Qualification:</label>
+                    <input type="text" id="editDoctorQualification" placeholder="Enter qualification">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" onclick="saveDoctorInfo()">Save Changes</button>
+                <button type="button" onclick="closeDoctorModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Doctor Button -->
+    <button type="button" id="editDoctorBtn" class="edit-doctor-btn" onclick="openDoctorModal()" title="Edit Doctor Information">✏️ Edit Doctor Info</button>
+        </div>
+    </div>
+
+    <script>
+        // ===================================
+        // Doctor Information Management (Global Functions)
+        // ===================================
+        const DOCTOR_INFO_KEY = 'bloodBankDoctorInfo';
+        const DEFAULT_DOCTOR_NAME = 'Dr M. Arif Usman Tahir Malik';
+        const DEFAULT_DOCTOR_QUALIFICATION = 'MBBS, RMP';
+        
+        // Load doctor info from local storage
+        function loadDoctorInfo() {
+            const savedInfo = localStorage.getItem(DOCTOR_INFO_KEY);
+            if (savedInfo) {
+                try {
+                    const doctorInfo = JSON.parse(savedInfo);
+                    const nameElement = document.getElementById('reportDoctorName');
+                    const qualElement = document.getElementById('reportDoctorQualification');
+                    if (nameElement) nameElement.textContent = doctorInfo.name || DEFAULT_DOCTOR_NAME;
+                    if (qualElement) qualElement.textContent = doctorInfo.qualification || DEFAULT_DOCTOR_QUALIFICATION;
+                } catch (e) {
+                    console.error('Error loading doctor info:', e);
+                    setDefaultDoctorInfo();
+                }
+            } else {
+                setDefaultDoctorInfo();
+            }
+        }
+        
+        // Set default doctor info
+        function setDefaultDoctorInfo() {
+            const nameElement = document.getElementById('reportDoctorName');
+            const qualElement = document.getElementById('reportDoctorQualification');
+            if (nameElement) nameElement.textContent = DEFAULT_DOCTOR_NAME;
+            if (qualElement) qualElement.textContent = DEFAULT_DOCTOR_QUALIFICATION;
+        }
+        
+        // Open doctor edit modal
+        function openDoctorModal() {
+            const modal = document.getElementById('doctorEditModal');
+            const currentName = document.getElementById('reportDoctorName').textContent;
+            const currentQualification = document.getElementById('reportDoctorQualification').textContent;
+            
+            document.getElementById('editDoctorName').value = currentName;
+            document.getElementById('editDoctorQualification').value = currentQualification;
+            
+            modal.style.display = 'flex';
+        }
+        
+        // Close doctor edit modal
+        function closeDoctorModal() {
+            document.getElementById('doctorEditModal').style.display = 'none';
+        }
+        
+        // Save doctor info to local storage
+        function saveDoctorInfo() {
+            const name = document.getElementById('editDoctorName').value.trim();
+            const qualification = document.getElementById('editDoctorQualification').value.trim();
+            
+            if (!name || !qualification) {
+                alert('Please enter both doctor name and qualification.');
+                return;
+            }
+            
+            const doctorInfo = {
+                name: name,
+                qualification: qualification
+            };
+            
+            localStorage.setItem(DOCTOR_INFO_KEY, JSON.stringify(doctorInfo));
+            
+            document.getElementById('reportDoctorName').textContent = name;
+            document.getElementById('reportDoctorQualification').textContent = qualification;
+            
+            closeDoctorModal();
+            showNotification('Doctor information updated successfully!');
+        }
+        
+        // Show notification function
+        function showNotification(message) {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.style.display = 'block';
+            
+            setTimeout(function() {
+                notification.style.display = 'none';
+            }, 3000);
+        }
+        
+        // Load doctor info on page load
+        loadDoctorInfo();
+
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('✅ Cross Match Report page loaded');
+            
+            // Check authentication for record management features
+            // Note: The form itself remains accessible for data entry, but record management requires auth
+            const isAuthenticated = AdminAuth.isAuthenticated();
+            console.log('🔐 Auth status:', isAuthenticated);
+            
+            // Check if BloodBankStorage is available
+            console.log('📦 BloodBankStorage available:', typeof BloodBankStorage !== 'undefined');
+            
+            // Generate Serial No only
+            function generateSerialNo() {
+                const today = new Date();
+                const year = today.getFullYear().toString().substr(-2);
+                const random = Math.floor(Math.random() * 10000).toString().padStart(4, '0');
+                return `SN${year}${random}`;
+            }
+            
+            // Set auto-generated serial number only
+            document.getElementById('serialNo').value = generateSerialNo();
+            
+            // Set current date
+            const today = new Date();
+            const formattedDate = today.toLocaleDateString('en-GB');
+            document.getElementById('reportDate').textContent = formattedDate;
+
+            // ===================================
+            // Save Patient Record to Excel
+            // ===================================
+            function savePatientToExcel(patientData) {
+                try {
+                    const now = new Date();
+                    const recordId = 'PAT-' + Date.now().toString().slice(-8);
+                    
+                    // Prepare record with metadata
+                    const excelRecord = {
+                        'Record ID': recordId,
+                        'Date': now.toLocaleDateString('en-GB'),
+                        'Time': now.toLocaleTimeString('en-GB'),
+                        'User/Operator': 'System',
+                        'Record Creation Timestamp': now.toISOString(),
+                        'Patient Name': patientData.patientName || '',
+                        'Husband/Father Name': patientData.husbandFatherName || '',
+                        'Age': patientData.age || '',
+                        'Gender': patientData.gender || '',
+                        'Contact': patientData.contact || '',
+                        'Address': patientData.address || '',
+                        'MR Number': patientData.mrNumber || '',
+                        'CNIC Number': patientData.cnicNumber || '',
+                        'Serial No': patientData.serialNo || '',
+                        'Advised By': patientData.advisedBy || '',
+                        'Time': patientData.time || '',
+                        'Recipient Blood Group': patientData.recipientBloodGroup || '',
+                        'Recipient Rh Factor': patientData.recipientRhFactor || '',
+                        'Donor Name': patientData.donorName || '',
+                        'Donor Blood Group': patientData.donorBloodGroup || '',
+                        'Donor Rh Factor': patientData.donorRhFactor || '',
+                        'Blood Bag No': patientData.bloodBagNo || '',
+                        'Date of Bleeding': patientData.dateOfBleeding || '',
+                        'Blood Product': patientData.bloodProduct || '',
+                        'Cross Match': patientData.crossMatch || '',
+                        'HBsAg': patientData.hbsag || '',
+                        'Anti HCV': patientData.antiHcv || '',
+                        'Anti HIV 1&2': patientData.antiHiv || '',
+                        'Syphilis': patientData.syphilis || '',
+                        'Malarial Antigen': patientData.malarialAntigen || ''
+                    };
+
+                    // Get existing records from localStorage
+                    let existingRecords = [];
+                    const savedRecords = localStorage.getItem('patientExcelRecords');
+                    if (savedRecords) {
+                        try {
+                            existingRecords = JSON.parse(savedRecords);
+                        } catch (e) {
+                            console.error('Error parsing existing records:', e);
+                        }
+                    }
+
+                    // Check for duplicate (same patient name, MR number, and serial number within last minute)
+                    const isDuplicate = existingRecords.some(record => {
+                        const recordTime = new Date(record['Record Creation Timestamp']);
+                        const timeDiff = now - recordTime;
+                        return timeDiff < 60000 && 
+                               record['Patient Name'] === excelRecord['Patient Name'] &&
+                               record['MR Number'] === excelRecord['MR Number'] &&
+                               record['Serial No'] === excelRecord['Serial No'];
+                    });
+
+                    if (isDuplicate) {
+                        console.warn('Duplicate record detected, skipping Excel save');
+                        return;
+                    }
+
+                    // Add new record
+                    existingRecords.push(excelRecord);
+                    localStorage.setItem('patientExcelRecords', JSON.stringify(existingRecords));
+
+                    // Create worksheet
+                    const ws = XLSX.utils.json_to_sheet(existingRecords);
+                    
+                    // Create workbook
+                    const wb = XLSX.utils.book_new();
+                    XLSX.utils.book_append_sheet(wb, ws, 'Patient Records');
+                    
+                    // Generate filename with date
+                    const dateStr = now.toISOString().split('T')[0];
+                    const filename = `Patient_Records_${dateStr}.xlsx`;
+                    
+                    // Download file
+                    XLSX.writeFile(wb, filename);
+                    
+                    console.log('Patient record saved to Excel:', filename);
+                } catch (error) {
+                    console.error('Error saving to Excel:', error);
+                    alert('Warning: Data saved but Excel export failed. Please check browser console.');
+                }
+            }
+            
+            // Save Patient Only button functionality
+            document.getElementById('savePatientBtn').addEventListener('click', function() {
+                console.log('💾 Save Patient Only button clicked');
+                
+                const patientData = {
+                    patientName: document.getElementById('patientName').value,
+                    husbandFatherName: document.getElementById('husbandFatherName').value,
+                    age: document.getElementById('age').value,
+                    gender: document.getElementById('gender').value,
+                    contact: document.getElementById('contact').value,
+                    address: document.getElementById('address').value,
+                    mrNumber: document.getElementById('mrNumber').value,
+                    cnicNumber: document.getElementById('cnicNumber').value,
+                    serialNo: document.getElementById('serialNo').value,
+                    advisedBy: document.getElementById('advisedBy').value,
+                    time: document.getElementById('time').value,
+                    savedAt: new Date().toISOString()
+                };
+                
+                console.log('📝 Patient data collected:', patientData);
+                
+                // Save to localStorage (existing functionality preserved)
+                let savedPatients = JSON.parse(localStorage.getItem('bloodBankPatients')) || [];
+                savedPatients.push(patientData);
+                localStorage.setItem('bloodBankPatients', JSON.stringify(savedPatients));
+                console.log('✅ Saved to bloodBankPatients localStorage');
+                
+                // Save to local storage using BloodBankStorage
+                if (typeof BloodBankStorage !== 'undefined') {
+                    console.log('📦 BloodBankStorage is available, saving crossmatch record...');
+                    const patientRecord = {
+                        patientName: patientData.patientName || '',
+                        husbandFatherName: patientData.husbandFatherName || '',
+                        age: patientData.age || '',
+                        gender: patientData.gender || '',
+                        contact: patientData.contact || '',
+                        address: patientData.address || '',
+                        mrNumber: patientData.mrNumber || '',
+                        cnicNumber: patientData.cnicNumber || '',
+                        serialNo: patientData.serialNo || '',
+                        advisedBy: patientData.advisedBy || '',
+                        time: patientData.time || ''
+                    };
+                    
+                    const storageResult = BloodBankStorage.addRecord('crossmatch', patientRecord);
+                    if (storageResult.success) {
+                        console.log('✅ Cross match record saved to local storage:', storageResult.record.id);
+                    } else {
+                        console.warn('⚠️ Local storage save failed:', storageResult.message);
+                    }
+                } else {
+                    console.error('❌ BloodBankStorage is not available!');
+                }
+                
+                showNotification('Record saved successfully.');
+            });
+            
+            // Save All Data button functionality
+            document.getElementById('saveAllBtn').addEventListener('click', function() {
+                console.log('💾 Save All Data button clicked');
+                
+                const allData = {
+                    patientName: document.getElementById('patientName').value,
+                    husbandFatherName: document.getElementById('husbandFatherName').value,
+                    age: document.getElementById('age').value,
+                    gender: document.getElementById('gender').value,
+                    contact: document.getElementById('contact').value,
+                    address: document.getElementById('address').value,
+                    mrNumber: document.getElementById('mrNumber').value,
+                    cnicNumber: document.getElementById('cnicNumber').value,
+                    serialNo: document.getElementById('serialNo').value,
+                    advisedBy: document.getElementById('advisedBy').value,
+                    time: document.getElementById('time').value,
+                    recipientBloodGroup: document.getElementById('recipientBloodGroup').value,
+                    recipientRhFactor: document.getElementById('recipientRhFactor').value,
+                    donorName: document.getElementById('donorName').value,
+                    donorBloodGroup: document.getElementById('donorBloodGroup').value,
+                    donorRhFactor: document.getElementById('donorRhFactor').value,
+                    bloodBagNo: document.getElementById('bloodBagNo').value,
+                    dateOfBleeding: document.getElementById('dateOfBleeding').value,
+                    bloodProduct: document.getElementById('bloodProduct').value,
+                    crossMatch: document.getElementById('crossMatch').value,
+                    hbsag: document.getElementById('hbsag').value,
+                    antiHcv: document.getElementById('antiHcv').value,
+                    antiHiv: document.getElementById('antiHiv').value,
+                    syphilis: document.getElementById('syphilis').value,
+                    malarialAntigen: document.getElementById('malarialAntigen').value,
+                    savedAt: new Date().toISOString()
+                };
+                
+                console.log('📝 All data collected:', allData);
+                
+                // Save to localStorage (existing functionality preserved)
+                let savedReports = JSON.parse(localStorage.getItem('bloodBankReports')) || [];
+                savedReports.push(allData);
+                localStorage.setItem('bloodBankReports', JSON.stringify(savedReports));
+                console.log('✅ Saved to bloodBankReports localStorage');
+                
+                // Save to local storage using BloodBankStorage
+                if (typeof BloodBankStorage !== 'undefined') {
+                    console.log('📦 BloodBankStorage is available, saving crossmatch record to patient records...');
+                    
+                    // Check if patient already exists by CNIC
+                    const patientRecords = BloodBankStorage.getRecords('patient');
+                    const existingPatientIndex = patientRecords.findIndex(record => 
+                        record.cnicNumber === allData.cnicNumber && allData.cnicNumber !== ''
+                    );
+                    
+                    const crossMatchData = {
+                        recipientBloodGroup: allData.recipientBloodGroup || '',
+                        recipientRhFactor: allData.recipientRhFactor || '',
+                        donorName: allData.donorName || '',
+                        donorBloodGroup: allData.donorBloodGroup || '',
+                        donorRhFactor: allData.donorRhFactor || '',
+                        bloodBagNo: allData.bloodBagNo || '',
+                        dateOfBleeding: allData.dateOfBleeding || '',
+                        bloodProduct: allData.bloodProduct || '',
+                        crossMatch: allData.crossMatch || '',
+                        hbsag: allData.hbsag || '',
+                        antiHcv: allData.antiHcv || '',
+                        antiHiv: allData.antiHiv || '',
+                        syphilis: allData.syphilis || '',
+                        malarialAntigen: allData.malarialAntigen || '',
+                        crossMatchDate: new Date().toISOString(),
+                        serialNo: allData.serialNo || ''
+                    };
+                    
+                    if (existingPatientIndex !== -1) {
+                        // Patient exists - update with new cross match data
+                        console.log('🔄 Patient exists, updating record with new cross match data...');
+                        const existingPatient = patientRecords[existingPatientIndex];
+                        
+                        // Initialize cross match history if not exists
+                        if (!existingPatient.crossMatchHistory) {
+                            existingPatient.crossMatchHistory = [];
+                        }
+                        
+                        // Add new cross match to history
+                        existingPatient.crossMatchHistory.push(crossMatchData);
+                        
+                        // Update patient record
+                        const updateResult = BloodBankStorage.updateRecord('patient', existingPatient.id, existingPatient);
+                        if (updateResult.success) {
+                            console.log('✅ Patient record updated with cross match data:', updateResult.record.id);
+                        } else {
+                            console.warn('⚠️ Failed to update patient record:', updateResult.message);
+                        }
+                    } else {
+                        // Patient doesn't exist - create new patient record with cross match data
+                        console.log('➕ Patient does not exist, creating new patient record...');
+                        const patientRecord = {
+                            patientName: allData.patientName || '',
+                            husbandFatherName: allData.husbandFatherName || '',
+                            age: allData.age || '',
+                            gender: allData.gender || '',
+                            contact: allData.contact || '',
+                            address: allData.address || '',
+                            mrNumber: allData.mrNumber || '',
+                            cnicNumber: allData.cnicNumber || '',
+                            serialNo: allData.serialNo || '',
+                            advisedBy: allData.advisedBy || '',
+                            time: allData.time || '',
+                            bloodGroup: allData.recipientBloodGroup || '',
+                            crossMatchHistory: [crossMatchData]
+                        };
+                        
+                        const storageResult = BloodBankStorage.addRecord('patient', patientRecord);
+                        if (storageResult.success) {
+                            console.log('✅ New patient record created with cross match data:', storageResult.record.id);
+                        } else {
+                            console.warn('⚠️ Failed to create patient record:', storageResult.message);
+                        }
+                    }
+                } else {
+                    console.error('❌ BloodBankStorage is not available!');
+                }
+                
+                showNotification('Record saved successfully.');
+            });
+            
+            // Print/Generate Report button functionality
+            document.getElementById('printBtn').addEventListener('click', function() {
+                console.log('🖨️ Generate Report button clicked');
+                
+                // Helper function to get value or return N/A
+                const getValueOrNA = (elementId) => {
+                    const value = document.getElementById(elementId).value;
+                    return value ? value : 'N/A';
+                };
+                
+                // Helper function to format date or return N/A
+                const getDateOrNA = (elementId) => {
+                    const value = document.getElementById(elementId).value;
+                    if (value) {
+                        const date = new Date(value);
+                        return date.toLocaleDateString('en-GB');
+                    }
+                    return 'N/A';
+                };
+                
+                // Populate report with form data
+                document.getElementById('reportPatientName').textContent = getValueOrNA('patientName');
+                document.getElementById('reportHusbandFather').textContent = getValueOrNA('husbandFatherName');
+                document.getElementById('reportCnicNumber').textContent = getValueOrNA('cnicNumber');
+                document.getElementById('reportContact').textContent = getValueOrNA('contact');
+                document.getElementById('reportAddress').textContent = getValueOrNA('address');
+                document.getElementById('reportAge').textContent = getValueOrNA('age');
+                document.getElementById('reportGender').textContent = getValueOrNA('gender');
+                document.getElementById('reportBloodGroup').textContent = getValueOrNA('recipientBloodGroup');
+                document.getElementById('reportDateOfBleeding').textContent = getDateOrNA('dateOfBleeding');
+                document.getElementById('reportMrNo').textContent = getValueOrNA('mrNumber');
+                document.getElementById('reportSerialNo').textContent = getValueOrNA('serialNo');
+                document.getElementById('reportAdvisedBy').textContent = getValueOrNA('advisedBy');
+                document.getElementById('reportTime').textContent = getValueOrNA('time');
+                
+                document.getElementById('reportRecipientName').textContent = document.getElementById('patientName').value;
+                document.getElementById('reportRecipientBloodGroup').textContent = document.getElementById('recipientBloodGroup').value;
+                document.getElementById('reportRecipientRh').textContent = document.getElementById('recipientRhFactor').value;
+                document.getElementById('reportDonorName').textContent = document.getElementById('donorName').value;
+                document.getElementById('reportDonorBloodGroup').textContent = document.getElementById('donorBloodGroup').value;
+                document.getElementById('reportDonorRh').textContent = document.getElementById('donorRhFactor').value;
+                document.getElementById('reportBloodBagNo').textContent = document.getElementById('bloodBagNo').value;
+                
+                document.getElementById('reportBloodProduct').textContent = document.getElementById('bloodProduct').value;
+                document.getElementById('reportCrossMatch').textContent = document.getElementById('crossMatch').value;
+                document.getElementById('reportHbsag').textContent = document.getElementById('hbsag').value;
+                document.getElementById('reportAntiHcv').textContent = document.getElementById('antiHcv').value;
+                document.getElementById('reportAntiHiv').textContent = document.getElementById('antiHiv').value;
+                document.getElementById('reportSyphilis').textContent = document.getElementById('syphilis').value;
+                document.getElementById('reportMalarialAntigen').textContent = document.getElementById('malarialAntigen').value;
+                
+                console.log('📋 Report populated, showing report and initiating print...');
+                // Show report and print
+                document.getElementById('report').style.display = 'block';
+                window.print();
+            });
+            
+            // Reset form button
+            document.getElementById('resetBtn').addEventListener('click', function() {
+                console.log('🔄 Reset button clicked');
+                // Generate new Serial No on reset
+                const newSerialNo = generateSerialNo();
+                document.getElementById('serialNo').value = newSerialNo;
+                console.log('🔢 New serial number generated:', newSerialNo);
+            });
+            
+            // Dark mode toggle
+            document.getElementById('darkModeBtn').addEventListener('click', function() {
+                document.body.classList.toggle('dark-mode');
+                localStorage.setItem('darkMode', document.body.classList.contains('dark-mode') ? 'enabled' : 'disabled');
+            });
+
+            // Initialize dark mode
+            const darkMode = localStorage.getItem('darkMode');
+            if (darkMode === 'enabled') {
+                document.body.classList.add('dark-mode');
+            }
+            
+            // Register Service Worker for PWA
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('service-worker.js')
+                    .then(registration => {
+                        console.log('Service Worker registered with scope:', registration.scope);
+                    })
+                    .catch(error => {
+                        console.log('Service Worker registration failed:', error);
+                    });
+            }
+        });
+    </script>
+</body>
+</html>

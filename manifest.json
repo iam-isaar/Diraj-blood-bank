@@ -1,0 +1,42 @@
+{
+  "name": "Diraj Blood Bank MIS",
+  "short_name": "Blood Bank MIS",
+  "description": "Management Information System for Blood Bank Operations",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#1a2a6c",
+  "theme_color": "#1a2a6c",
+  "orientation": "portrait-primary",
+  "scope": "/",
+  "icons": [
+    {
+      "src": "logo.jpeg",
+      "sizes": "192x192",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "logo.jpeg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["medical", "health", "business"],
+  "shortcuts": [
+    {
+      "name": "Consent Form",
+      "short_name": "Consent",
+      "description": "Open Blood Bank Consent Form",
+      "url": "consent-form.html",
+      "icons": [{ "src": "logo.jpeg", "sizes": "192x192" }]
+    },
+    {
+      "name": "Cross Match Report",
+      "short_name": "Cross Match",
+      "description": "Open Cross Match Report",
+      "url": "blood bank report.html",
+      "icons": [{ "src": "logo.jpeg", "sizes": "192x192" }]
+    }
+  ]
+}

@@ -1,0 +1,2676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blood Bank Consent Form </title>
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#1a2a6c">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Blood Bank MIS">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Roboto:wght@400;500;700&family=Noto+Nastaliq+Urdu:wght@400;700&display=swap" rel="stylesheet">
+    <!-- SheetJS for Excel Export -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    <!-- Local Storage Utility -->
+    <script src="storage-utility.js"></script>
+    <style>
+        /* ===================================
+           CSS Variables
+           =================================== */
+        :root {
+            --primary-color: #1a2a6c;
+            --secondary-color: #2a3a8c;
+            --accent-color: #b00000;
+            --success-color: #2d7a3a;
+            --bg-light: #e8e8e0;
+            --bg-dark: #1a1a2e;
+            --text-light: #1a2a6c;
+            --text-dark: #e8e8e8;
+            --card-light: #ffffff;
+            --card-dark: rgba(30, 30, 50, 0.85);
+            --border-light: #c0c0c0;
+            --border-dark: rgba(255, 255, 255, 0.2);
+        }
+
+        /* ===================================
+           Global Reset & Base Styles
+           =================================== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            font-family: 'Roboto', 'Arial', sans-serif;
+            background-color: var(--bg-light);
+            color: var(--text-light);
+            line-height: 1.4;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        body.dark-mode {
+            background-color: var(--bg-dark);
+            color: var(--text-dark);
+        }
+
+        body {
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        /* ===================================
+           A4 Page Container
+           =================================== */
+        .a4-page {
+            width: 210mm;
+            min-height: 297mm;
+            margin: 0 auto;
+            background: var(--card-light);
+            padding: 15mm 18mm;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            border-radius: 12px;
+            position: relative;
+            transition: background 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        body.dark-mode .a4-page {
+            background: var(--card-dark);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        /* ===================================
+           Header Section
+           =================================== */
+        .report-header {
+            text-align: center;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #1a2a6c;
+            padding-bottom: 10px;
+        }
+
+        .hospital-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 11px;
+            color: #555;
+        }
+
+        .hospital-info span {
+            font-weight: 500;
+        }
+
+        .title-banner {
+            background: linear-gradient(135deg, #1a2a6c 0%, #2a3a8c 100%);
+            color: #ffffff;
+            display: inline-block;
+            padding: 10px 40px;
+            margin-bottom: 5px;
+        }
+
+        .title-banner h1 {
+            font-family: 'Playfair Display', 'Times New Roman', serif;
+            font-size: 28px;
+            font-weight: 700;
+            color: #ffffff;
+            margin: 0;
+            letter-spacing: 0.5px;
+        }
+
+        .hospital-name {
+            font-family: 'Playfair Display', 'Times New Roman', serif;
+            font-size: 20px;
+            font-weight: 700;
+            color: #1a2a6c;
+            margin-top: 5px;
+            letter-spacing: 0.5px;
+        }
+
+        .document-meta {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 8px;
+            font-size: 11px;
+            color: #555;
+        }
+
+        /* ===================================
+           Section Container
+           =================================== */
+        .form-section {
+            margin-bottom: 15px;
+            border: 1px solid var(--border-light);
+            border-radius: 8px;
+            padding: 10px 12px;
+            background-color: #fafafa;
+            transition: all 0.3s ease;
+        }
+
+        body.dark-mode .form-section {
+            border-color: var(--border-dark);
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+
+        .section-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--primary-color);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid var(--primary-color);
+            padding-bottom: 4px;
+            margin-bottom: 8px;
+            transition: color 0.3s ease, border-color 0.3s ease;
+        }
+
+        body.dark-mode .section-title {
+            color: var(--text-dark);
+            border-bottom-color: var(--border-dark);
+        }
+
+        /* ===================================
+           Form Row & Field Styles
+           =================================== */
+        .form-row {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .form-field {
+            display: flex;
+            align-items: center;
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .form-field label {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--primary-color);
+            white-space: nowrap;
+            margin-right: 6px;
+            transition: color 0.3s ease;
+        }
+
+        body.dark-mode .form-field label {
+            color: var(--text-dark);
+        }
+
+        .form-field input[type="text"],
+        .form-field input[type="date"],
+        .form-field input[type="number"],
+        .form-field input[type="tel"] {
+            flex: 1;
+            border: 1px solid var(--primary-color);
+            border-radius: 6px;
+            padding: 4px 8px;
+            font-size: 12px;
+            font-family: 'Roboto', sans-serif;
+            color: var(--primary-color);
+            background-color: #ffffff;
+            height: 26px;
+            min-width: 120px;
+            transition: all 0.3s ease;
+        }
+
+        body.dark-mode .form-field input[type="text"],
+        body.dark-mode .form-field input[type="date"],
+        body.dark-mode .form-field input[type="number"],
+        body.dark-mode .form-field input[type="tel"] {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-color: var(--border-dark);
+            color: var(--text-dark);
+        }
+
+        .form-field input:focus {
+            outline: none;
+            border-color: var(--secondary-color);
+            box-shadow: 0 0 3px rgba(26, 42, 108, 0.3);
+        }
+
+        /* ===================================
+           Radio Button Styles
+           =================================== */
+        .radio-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 15px;
+            margin-left: 5px;
+        }
+
+        .radio-option {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+            color: #1a2a6c;
+        }
+
+        .radio-option input[type="radio"] {
+            width: 14px;
+            height: 14px;
+            cursor: pointer;
+            accent-color: #1a2a6c;
+        }
+
+        .radio-option .checkmark {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 1.5px solid #1a2a6c;
+            border-radius: 50%;
+            position: relative;
+            background-color: #ffffff;
+        }
+
+        .radio-option .checkmark::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #1a2a6c;
+            transition: transform 0.15s ease;
+        }
+
+        .radio-option input[type="radio"]:checked + .checkmark::after {
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .radio-option input[type="radio"] {
+            display: none;
+        }
+
+        /* ===================================
+           Medical Data Row
+           =================================== */
+        .medical-section {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 8px;
+        }
+
+        .medical-field {
+            display: flex;
+            align-items: center;
+            flex: 1;
+            min-width: 110px;
+        }
+
+        .medical-field label {
+            font-size: 11px;
+            font-weight: 600;
+            color: #1a2a6c;
+            margin-right: 5px;
+            white-space: nowrap;
+        }
+
+        .medical-field input {
+            flex: 1;
+            border: 1px solid #1a2a6c;
+            border-radius: 3px;
+            padding: 3px 6px;
+            font-size: 11px;
+            color: #1a2a6c;
+            background-color: #ffffff;
+            height: 24px;
+            min-width: 50px;
+        }
+
+        /* ===================================
+           Questions Table
+           =================================== */
+        .questions-section {
+            margin-bottom: 15px;
+        }
+
+        .questions-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            background-color: #ffffff;
+        }
+
+        .questions-table th {
+            background-color: #1a2a6c;
+            color: #ffffff;
+            border: 1px solid #1a2a6c;
+            padding: 6px 8px;
+            font-size: 12px;
+            font-weight: 600;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .questions-table th.q-header {
+            text-align: left;
+            padding-left: 10px;
+        }
+
+        .questions-table td {
+            border: 1px solid #1a2a6c;
+            padding: 6px 8px;
+            font-size: 11px;
+            color: #1a2a6c;
+            vertical-align: middle;
+        }
+
+        .questions-table .question-cell {
+            text-align: left;
+            line-height: 1.35;
+            font-weight: 400;
+        }
+
+        .questions-table .question-num {
+            font-weight: 700;
+            margin-right: 5px;
+        }
+
+        .questions-table .answer-cell {
+            text-align: center;
+            width: 10%;
+            padding: 4px;
+        }
+
+        /* Radio buttons inside table */
+        .table-radio {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .table-radio input[type="radio"] {
+            display: none;
+        }
+
+        .table-radio .check {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border: 1.5px solid #1a2a6c;
+            border-radius: 50%;
+            position: relative;
+            background-color: #ffffff;
+        }
+
+        .table-radio .check::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background-color: #1a2a6c;
+            transition: transform 0.15s ease;
+        }
+
+        .table-radio input[type="radio"]:checked + .check::after {
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        /* ===================================
+           Consent Section
+           =================================== */
+        .consent-section {
+            margin-bottom: 15px;
+        }
+
+        .consent-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #1a2a6c;
+            margin-bottom: 6px;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+
+        .consent-box {
+            border: 1.5px solid #1a2a6c;
+            border-radius: 15px;
+            padding: 12px 18px;
+            background-color: #f5f7ff;
+        }
+
+        .consent-text-english {
+            font-size: 11px;
+            font-weight: 500;
+            color: #1a2a6c;
+            line-height: 1.5;
+            margin-bottom: 8px;
+            text-align: justify;
+        }
+
+        .consent-text-urdu {
+            font-size: 12px;
+            font-weight: 500;
+            color: #1a2a6c;
+            line-height: 1.7;
+            text-align: right;
+            direction: rtl;
+            font-family: 'Noto Nastaliq Urdu', 'Roboto', sans-serif;
+        }
+
+        /* ===================================
+           Witness / Eyewitness / Testifier Sections
+           =================================== */
+        .person-section {
+            margin-bottom: 12px;
+            border: 1px solid #1a2a6c;
+            border-radius: 5px;
+            padding: 10px 12px;
+            background-color: #ffffff;
+            page-break-inside: avoid;
+        }
+
+        .person-section.witness {
+            background-color: #f0f4ff;
+            border-left: 4px solid #1a2a6c;
+        }
+
+        .person-section.eyewitness {
+            background-color: #fff8f0;
+            border-left: 4px solid #b8860b;
+        }
+
+        .person-section.testifier {
+            background-color: #f0fff4;
+            border-left: 4px solid #2d7a3a;
+        }
+
+        .person-section .section-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .person-section .section-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            background-color: #1a2a6c;
+            color: #ffffff;
+            border-radius: 50%;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .person-section.witness .section-icon {
+            background-color: #1a2a6c;
+        }
+
+        .person-section.eyewitness .section-icon {
+            background-color: #b8860b;
+        }
+
+        .person-section.testifier .section-icon {
+            background-color: #2d7a3a;
+        }
+
+        .person-section .section-title-text {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .person-section.witness .section-title-text {
+            color: #1a2a6c;
+        }
+
+        .person-section.eyewitness .section-title-text {
+            color: #b8860b;
+        }
+
+        .person-section.testifier .section-title-text {
+            color: #2d7a3a;
+        }
+
+        .person-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px 12px;
+            margin-bottom: 8px;
+        }
+
+        .person-grid .form-field {
+            min-width: 0;
+        }
+
+        .person-grid .full-row {
+            grid-column: 1 / -1;
+        }
+
+        .signature-area {
+            display: flex;
+            align-items: flex-end;
+            gap: 12px;
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px dashed #1a2a6c;
+            flex-wrap: wrap;
+        }
+
+        .signature-box {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 100px;
+        }
+
+        .signature-line {
+            width: 100%;
+            border-bottom: 1.5px solid #1a2a6c;
+            height: 28px;
+            margin-bottom: 3px;
+        }
+
+        .signature-label {
+            font-size: 10px;
+            font-weight: 700;
+            color: #1a2a6c;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            text-align: center;
+        }
+
+        .date-stamp {
+            font-size: 10px;
+            color: #555;
+            text-align: center;
+            margin-top: 2px;
+        }
+
+        /* ===================================
+           Biometric Fingerprint Reader Box
+           =================================== */
+        .biometric-box {
+            flex: 1;
+            min-width: 115px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 6px 8px;
+            border: 1.5px solid #1a2a6c;
+            border-radius: 6px;
+            background-color: #fafcff;
+            position: relative;
+        }
+
+        .biometric-box.state-idle {
+            background-color: #fafcff;
+            border-color: #1a2a6c;
+        }
+
+        .biometric-box.state-scanning {
+            background-color: #fff8f0;
+            border-color: #b8860b;
+            animation: pulse-scan 1.5s ease-in-out infinite;
+        }
+
+        .biometric-box.state-captured {
+            background-color: #f0fff4;
+            border-color: #2d7a3a;
+        }
+
+        .biometric-box.state-error {
+            background-color: #fff5f5;
+            border-color: #dc3545;
+        }
+
+        @keyframes pulse-scan {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(184, 134, 11, 0.4); }
+            50% { box-shadow: 0 0 0 6px rgba(184, 134, 11, 0); }
+        }
+
+        .biometric-reader {
+            width: 52px;
+            height: 52px;
+            border: 2px solid #1a2a6c;
+            border-radius: 50%;
+            background-color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .biometric-reader::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 78%;
+            height: 78%;
+            border: 1px dashed rgba(26, 42, 108, 0.3);
+            border-radius: 50%;
+        }
+
+        .biometric-icon {
+            font-size: 20px;
+            color: rgba(26, 42, 108, 0.35);
+            z-index: 1;
+            line-height: 1;
+        }
+
+        .biometric-box.state-captured .biometric-icon {
+            display: none;
+        }
+
+        .biometric-preview {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-color: #ffffff;
+        }
+
+        .biometric-box.state-captured .biometric-preview {
+            display: block;
+        }
+
+        .biometric-label {
+            font-size: 9px;
+            font-weight: 700;
+            color: #1a2a6c;
+            text-transform: uppercase;
+            letter-spacing: 0.2px;
+            text-align: center;
+            margin-top: 5px;
+            line-height: 1.15;
+        }
+
+        .biometric-status {
+            font-size: 8px;
+            font-weight: 700;
+            text-align: center;
+            margin-top: 4px;
+            padding: 2px 7px;
+            border-radius: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            background-color: #e8eef8;
+            color: #1a2a6c;
+            border: 1px solid #1a2a6c;
+            white-space: nowrap;
+        }
+
+        .biometric-box.state-scanning .biometric-status {
+            background-color: #fff8f0;
+            color: #b8860b;
+            border-color: #b8860b;
+        }
+
+        .biometric-box.state-captured .biometric-status {
+            background-color: #f0fff4;
+            color: #2d7a3a;
+            border-color: #2d7a3a;
+        }
+
+        .biometric-box.state-error .biometric-status {
+            background-color: #fff5f5;
+            color: #dc3545;
+            border-color: #dc3545;
+        }
+
+        .biometric-capture-btn {
+            font-size: 8px;
+            font-weight: 700;
+            padding: 3px 9px;
+            margin-top: 5px;
+            background-color: #1a2a6c;
+            color: #ffffff;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            font-family: 'Roboto', sans-serif;
+            transition: background-color 0.2s;
+        }
+
+        .biometric-capture-btn:hover {
+            background-color: #2a3a8c;
+        }
+
+        .biometric-box.state-captured .biometric-capture-btn,
+        .biometric-box.state-scanning .biometric-capture-btn {
+            display: none;
+        }
+
+        .biometric-recapture-btn {
+            font-size: 8px;
+            font-weight: 600;
+            padding: 2px 7px;
+            margin-top: 4px;
+            background-color: #ffffff;
+            color: #1a2a6c;
+            border: 1px solid #1a2a6c;
+            border-radius: 3px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            font-family: 'Roboto', sans-serif;
+            display: none;
+        }
+
+        .biometric-box.state-captured .biometric-recapture-btn {
+            display: inline-block;
+        }
+
+        .biometric-recapture-btn:hover {
+            background-color: #f0f4ff;
+        }
+
+        /* ===================================
+           Footer Section
+           =================================== */
+        .report-footer {
+            margin-top: 15px;
+            padding-top: 10px;
+            border-top: 2px solid #1a2a6c;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 10px;
+            color: #555;
+        }
+
+        .footer-stamp {
+            text-align: center;
+            padding: 5px 15px;
+            border: 1.5px solid #1a2a6c;
+            border-radius: 3px;
+            color: #1a2a6c;
+            font-weight: 700;
+            font-size: 11px;
+        }
+
+        .barcode {
+            font-family: 'Libre Barcode 39', monospace;
+            font-size: 24px;
+            color: #1a2a6c;
+        }
+
+        /* ===================================
+           Action Buttons
+           =================================== */
+        .action-buttons {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            z-index: 100;
+        }
+
+        .action-btn {
+            padding: 8px 16px;
+            background-color: #1a2a6c;
+            color: #ffffff;
+            border: none;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+            transition: all 0.2s;
+            font-family: 'Roboto', sans-serif;
+        }
+
+        .action-btn:hover {
+            background-color: #2a3a8c;
+            transform: translateY(-1px);
+        }
+
+        .action-btn.print {
+            background-color: #2d7a3a;
+        }
+
+        .action-btn.print:hover {
+            background-color: #3a9a4a;
+        }
+
+        .action-btn.reset {
+            background-color: #b8860b;
+        }
+
+        .action-btn.reset:hover {
+            background-color: #d49a1a;
+        }
+
+        /* ===================================
+           Watermark
+           =================================== */
+        .watermark {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-30deg);
+            font-size: 80px;
+            font-weight: 900;
+            color: rgba(26, 42, 108, 0.04);
+            pointer-events: none;
+            z-index: 0;
+            font-family: 'Playfair Display', serif;
+            white-space: nowrap;
+        }
+
+        .form-section,
+        .questions-section,
+        .consent-section,
+        .person-section,
+        .report-header,
+        .report-footer {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ===================================
+           Donor & Witness Table Styles
+           =================================== */
+        .donor-witness-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            font-size: 12px;
+        }
+
+        .donor-witness-table thead th {
+            background-color: #1a2a6c;
+            color: white;
+            padding: 10px;
+            text-align: left;
+            border: 1px solid #1a2a6c;
+            font-weight: 700;
+            font-size: 13px;
+        }
+
+        .donor-witness-table tbody td {
+            padding: 8px;
+            border: 1px solid #1a2a6c;
+            vertical-align: top;
+            background-color: #ffffff;
+        }
+
+        .donor-witness-table tbody tr:nth-child(even) td {
+            background-color: #f8f9fa;
+        }
+
+        .donor-witness-table strong {
+            color: #1a2a6c;
+            font-weight: 700;
+        }
+
+        .donor-witness-section {
+            page-break-inside: avoid;
+        }
+
+        /* ===================================
+           Signature Table Styles
+           =================================== */
+        .signature-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            font-size: 12px;
+        }
+
+        .signature-table thead th {
+            background-color: #1a2a6c;
+            color: white;
+            padding: 10px;
+            text-align: left;
+            border: 1px solid #1a2a6c;
+            font-weight: 700;
+            font-size: 13px;
+        }
+
+        .signature-table tbody td {
+            padding: 8px;
+            border: 1px solid #1a2a6c;
+            vertical-align: top;
+            background-color: #ffffff;
+        }
+
+        .signature-table tbody tr:nth-child(even) td {
+            background-color: #f8f9fa;
+        }
+
+        .signature-table strong {
+            color: #1a2a6c;
+            font-weight: 700;
+        }
+
+        .donor-technician-section {
+            page-break-inside: avoid;
+        }
+
+        /* ===================================
+           Donor Info Table Styles
+           =================================== */
+        .donor-info-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            font-size: 12px;
+        }
+
+        .donor-info-table tbody td {
+            padding: 8px;
+            border: 1px solid #1a2a6c;
+            background-color: #ffffff;
+        }
+
+        .donor-info-table tbody tr:nth-child(even) td {
+            background-color: #f8f9fa;
+        }
+
+        .donor-info-table strong {
+            color: #1a2a6c;
+            font-weight: 700;
+        }
+
+        .donor-info-table input {
+            background-color: transparent;
+            outline: none;
+        }
+
+        .donor-info-table input:focus {
+            outline: none;
+            border-bottom: 2px solid #1a2a6c !important;
+        }
+
+        /* ===================================
+           Responsive Design
+           =================================== */
+        @media (max-width: 800px) {
+            body {
+                padding: 5px;
+            }
+
+            .a4-page {
+                width: 100%;
+                padding: 10mm 8mm;
+            }
+
+            .title-banner h1 {
+                font-size: 22px;
+            }
+
+            .hospital-name {
+                font-size: 16px;
+            }
+
+            .form-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .form-field {
+                min-width: 100%;
+            }
+
+            .person-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .questions-table {
+                font-size: 10px;
+            }
+
+            .questions-table th,
+            .questions-table td {
+                padding: 4px;
+                font-size: 10px;
+            }
+
+            .action-buttons {
+                position: static;
+                flex-direction: row;
+                justify-content: center;
+                margin-bottom: 10px;
+            }
+
+            .signature-area {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .signature-box,
+            .biometric-box {
+                width: 100%;
+                min-width: 0;
+            }
+
+            .biometric-reader {
+                margin: 0 auto;
+            }
+        }
+
+        /* ===================================
+           Print Styles - Optimized for Single A4 Page
+           =================================== */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 8mm;
+            }
+
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                color-adjust: exact !important;
+            }
+
+            html, body {
+                background: #ffffff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                width: 100% !important;
+                height: auto !important;
+                overflow: visible !important;
+            }
+
+            .a4-page {
+                box-shadow: none !important;
+                margin: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                padding: 3mm 5mm !important;
+                min-height: auto !important;
+                page-break-inside: avoid !important;
+                page-break-after: auto !important;
+                transform: none !important;
+                transform-origin: top left !important;
+            }
+
+            /* Hide all UI elements */
+            .action-buttons,
+            .watermark {
+                display: none !important;
+            }
+
+            /* Header optimization */
+            .report-header {
+                margin-bottom: 5px !important;
+                padding-bottom: 3px !important;
+                border-bottom-width: 1px !important;
+            }
+
+            .hospital-info {
+                font-size: 9px !important;
+                margin-bottom: 4px !important;
+            }
+
+            .title-banner {
+                padding: 5px 20px !important;
+                margin-bottom: 3px !important;
+            }
+
+            .title-banner h1 {
+                font-size: 16px !important;
+                line-height: 1.2 !important;
+            }
+
+            .hospital-name {
+                font-size: 13px !important;
+                margin-top: 3px !important;
+            }
+
+            .document-meta {
+                font-size: 9px !important;
+                margin-top: 4px !important;
+            }
+
+            /* Form sections optimization */
+            .form-section {
+                margin-bottom: 5px !important;
+                padding: 4px 8px !important;
+                border-width: 1px !important;
+                border-radius: 3px !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+
+            .section-title {
+                font-size: 10px !important;
+                margin-bottom: 4px !important;
+                padding-bottom: 2px !important;
+                border-bottom-width: 1px !important;
+                letter-spacing: 0.3px !important;
+            }
+
+            .form-row {
+                margin-bottom: 4px !important;
+                gap: 8px !important;
+            }
+
+            .form-field {
+                min-width: 150px !important;
+            }
+
+            .form-field label {
+                font-size: 9px !important;
+                margin-right: 4px !important;
+                white-space: nowrap !important;
+            }
+
+            .form-field input[type="text"],
+            .form-field input[type="date"],
+            .form-field input[type="number"],
+            .form-field input[type="tel"] {
+                font-size: 9px !important;
+                height: 20px !important;
+                padding: 3px 6px !important;
+                border: 1px solid #1a2a6c !important;
+                background-color: #ffffff !important;
+                min-width: 80px !important;
+            }
+
+            /* Radio buttons optimization */
+            .radio-group {
+                gap: 10px !important;
+                margin-left: 3px !important;
+            }
+
+            .radio-option {
+                font-size: 9px !important;
+                gap: 3px !important;
+            }
+
+            .radio-option .checkmark {
+                width: 11px !important;
+                height: 11px !important;
+                border-width: 1px !important;
+            }
+
+            .radio-option .checkmark::after {
+                width: 6px !important;
+                height: 6px !important;
+            }
+
+            /* Medical section optimization */
+            .medical-section {
+                gap: 6px !important;
+                margin-bottom: 4px !important;
+            }
+
+            .medical-field {
+                min-width: 90px !important;
+            }
+
+            .medical-field label {
+                font-size: 8px !important;
+                margin-right: 3px !important;
+            }
+
+            .medical-field input {
+                font-size: 8px !important;
+                height: 18px !important;
+                padding: 2px 4px !important;
+                border-width: 1px !important;
+            }
+
+            /* Questions table optimization */
+            .questions-section {
+                margin-bottom: 5px !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+
+            .questions-table {
+                border-collapse: collapse !important;
+                width: 100% !important;
+            }
+
+            .questions-table th {
+                font-size: 8px !important;
+                padding: 3px 5px !important;
+                height: 16px !important;
+                border-width: 1px !important;
+                letter-spacing: 0.2px !important;
+            }
+
+            .questions-table td {
+                font-size: 8px !important;
+                padding: 3px 5px !important;
+                height: 16px !important;
+                border-width: 1px !important;
+                vertical-align: middle !important;
+            }
+
+            .questions-table .question-cell {
+                font-size: 8px !important;
+                line-height: 1.2 !important;
+            }
+
+            .questions-table .question-num {
+                font-weight: 700 !important;
+                margin-right: 3px !important;
+            }
+
+            .questions-table .answer-cell {
+                width: 8% !important;
+                padding: 2px 3px !important;
+            }
+
+            /* Table radio buttons */
+            .table-radio {
+                font-size: 8px !important;
+                gap: 2px !important;
+            }
+
+            .table-radio .check {
+                width: 10px !important;
+                height: 10px !important;
+                border-width: 1px !important;
+            }
+
+            .table-radio .check::after {
+                width: 5px !important;
+                height: 5px !important;
+            }
+
+            /* Consent section optimization */
+            .consent-section {
+                margin-bottom: 5px !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+
+            .consent-title {
+                font-size: 10px !important;
+                margin-bottom: 3px !important;
+                text-underline-offset: 2px !important;
+            }
+
+            .consent-box {
+                padding: 5px 10px !important;
+                border-width: 1px !important;
+                border-radius: 8px !important;
+            }
+
+            .consent-text-english {
+                font-size: 8px !important;
+                line-height: 1.3 !important;
+                margin-bottom: 4px !important;
+            }
+
+            .consent-text-urdu {
+                font-size: 9px !important;
+                line-height: 1.5 !important;
+            }
+
+            /* Person sections optimization */
+            .person-section {
+                margin-bottom: 5px !important;
+                padding: 4px 8px !important;
+                border-width: 1px !important;
+                border-radius: 3px !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+
+            .person-section .section-title {
+                margin-bottom: 4px !important;
+                gap: 6px !important;
+            }
+
+            .person-section .section-icon {
+                width: 18px !important;
+                height: 18px !important;
+                font-size: 10px !important;
+            }
+
+            .person-section .section-title-text {
+                font-size: 9px !important;
+                letter-spacing: 0.3px !important;
+            }
+
+            .person-grid {
+                gap: 3px 8px !important;
+                margin-bottom: 4px !important;
+            }
+
+            .person-grid .form-field {
+                min-width: 0 !important;
+            }
+
+            /* Signature area optimization */
+            .signature-area {
+                margin-top: 4px !important;
+                padding-top: 4px !important;
+                gap: 8px !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+
+            .signature-box {
+                min-width: 80px !important;
+            }
+
+            .signature-line {
+                height: 20px !important;
+                margin-bottom: 2px !important;
+                border-bottom-width: 1px !important;
+            }
+
+            .signature-label {
+                font-size: 8px !important;
+                letter-spacing: 0.2px !important;
+            }
+
+            .date-stamp {
+                font-size: 8px !important;
+                margin-top: 1px !important;
+            }
+
+            /* Biometric box optimization */
+            .biometric-box {
+                padding: 3px 5px !important;
+                border-width: 1px !important;
+                border-radius: 4px !important;
+                min-width: 90px !important;
+                background-color: #fafcff !important;
+            }
+
+            .biometric-reader {
+                width: 16mm !important;
+            }
+
+            /* Donor & Witness Table Print Optimization */
+            .donor-witness-table {
+                font-size: 9px !important;
+                margin-top: 5px !important;
+                page-break-inside: avoid !important;
+            }
+
+            .donor-witness-table thead th {
+                padding: 6px 8px !important;
+                font-size: 10px !important;
+            }
+
+            .donor-witness-table tbody td {
+                padding: 5px 8px !important;
+                font-size: 9px !important;
+            }
+
+            .donor-witness-table strong {
+                font-size: 9px !important;
+            }
+
+            .donor-witness-section {
+                margin-bottom: 5px !important;
+                padding: 4px 8px !important;
+                page-break-inside: avoid !important;
+            }
+
+            /* Donor Info Table Print Optimization */
+            .donor-info-table {
+                font-size: 9px !important;
+                margin-top: 5px !important;
+                page-break-inside: avoid !important;
+            }
+
+            .donor-info-table tbody td {
+                padding: 5px 8px !important;
+                font-size: 9px !important;
+            }
+
+            .donor-info-table strong {
+                font-size: 9px !important;
+            }
+
+            .donor-info-table input {
+                font-size: 9px !important;
+                border-bottom: 1px solid #000 !important;
+            }
+
+            .form-section {
+                page-break-inside: avoid !important;
+            }
+
+            /* Signature Table Print Optimization */
+            .signature-table {
+                font-size: 9px !important;
+                margin-top: 5px !important;
+                page-break-inside: avoid !important;
+            }
+
+            .signature-table thead th {
+                padding: 6px 8px !important;
+                font-size: 10px !important;
+            }
+
+            .signature-table tbody td {
+                padding: 20px 8px !important;
+                font-size: 9px !important;
+                height: 60px !important;
+            }
+
+            .signature-table .signature-line {
+                height: 20px !important;
+            }
+
+            .donor-technician-section {
+                margin-bottom: 5px !important;
+                padding: 4px 8px !important;
+                page-break-inside: avoid !important;
+            }
+
+            .biometric-reader::before {
+                border-width: 1px !important;
+            }
+
+            .biometric-icon {
+                font-size: 16px !important;
+            }
+
+            .biometric-label {
+                font-size: 6px !important;
+                margin-top: 2px !important;
+                line-height: 1.1 !important;
+            }
+
+            .biometric-status {
+                font-size: 6px !important;
+                padding: 1px 4px !important;
+                margin-top: 2px !important;
+                border-width: 1px !important;
+                border-radius: 8px !important;
+                letter-spacing: 0.2px !important;
+            }
+
+            .biometric-capture-btn,
+            .biometric-recapture-btn {
+                display: none !important;
+            }
+
+            /* Footer optimization */
+            .report-footer {
+                margin-top: 5px !important;
+                padding-top: 4px !important;
+                border-top-width: 1px !important;
+                font-size: 8px !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+
+            .footer-stamp {
+                font-size: 8px !important;
+                padding: 3px 8px !important;
+                border-width: 1px !important;
+                border-radius: 2px !important;
+            }
+
+            /* Donor-technician section */
+            .donor-technician-section {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+                margin-bottom: 0 !important;
+                padding-bottom: 0 !important;
+            }
+
+            .donor-technician-section .signature-area {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+
+            /* Ensure all borders print correctly */
+            .form-section,
+            .questions-table,
+            .questions-table th,
+            .questions-table td,
+            .consent-box,
+            .person-section,
+            .biometric-box,
+            .biometric-reader,
+            .signature-line,
+            .report-footer,
+            .footer-stamp {
+                border-color: #1a2a6c !important;
+            }
+
+            /* Ensure background colors print */
+            .title-banner,
+            .consent-box,
+            .biometric-box,
+            .biometric-reader,
+            .person-section.witness,
+            .person-section.eyewitness,
+            .person-section.testifier {
+                background-color: inherit !important;
+            }
+
+            /* Prevent orphan/widow lines */
+            p, .consent-text-english, .consent-text-urdu {
+                orphans: 2 !important;
+                widows: 2 !important;
+            }
+
+            /* Ensure all text is visible */
+            .section-title,
+            .form-field label,
+            .consent-title,
+            .signature-label,
+            .biometric-label,
+            .biometric-status,
+            .hospital-info,
+            .document-meta {
+                color: #1a2a6c !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Action Buttons -->
+    <div class="action-buttons">
+        <button class="action-btn" onclick="toggleDarkMode()" title="Toggle Dark Mode">🌙</button>
+        <button class="action-btn" onclick="window.location.href='index.html'">← Back to Dashboard</button>
+        <button class="action-btn print" onclick="printForm()">🖨️ Print</button>
+        <button class="action-btn" onclick="saveForm()">💾 Save</button>
+        <button class="action-btn reset" onclick="resetForm()">🔄 Reset</button>
+    </div>
+
+    <!-- A4 Page -->
+    <div class="a4-page" id="reportForm">
+        <!-- Watermark -->
+        <div class="watermark">Diraj blood bank
+        </div>
+
+        <!-- Report Header -->
+        <div class="report-header">
+           
+            <div class="title-banner">
+                <h1>Blood Bank Consent Form</h1>
+            </div>
+            <h2 class="hospital-name">Diraj Blood Bank</h2>
+        </div>
+
+        <!-- Section 1: Donor Personal Information -->
+        <div class="form-section">
+            <div class="section-title">▼ Donor Personal Information</div>
+            
+            <table class="donor-info-table">
+                <tbody>
+                    <tr>
+                        <td style="padding: 8px; border: 1px solid #1a2a6c; width: 50%;">
+                            <strong>Donor Name:</strong> 
+                            <input type="text" id="donorName" placeholder="Enter full name" style="width: 70%; border: none; border-bottom: 1px solid #000; padding: 2px; margin-left: 5px;">
+                        </td>
+                        <td style="padding: 8px; border: 1px solid #1a2a6c; width: 25%;">
+                            <strong>Age:</strong> 
+                            <input type="number" id="donorAge" placeholder="Years" min="18" max="65" style="width: 60%; border: none; border-bottom: 1px solid #000; padding: 2px; margin-left: 5px;">
+                        </td>
+                        <td style="padding: 8px; border: 1px solid #1a2a6c; width: 25%;">
+                            <strong>Sex:</strong>
+                            <div class="radio-group" style="display: inline-block; margin-left: 5px;">
+                                <label class="radio-option" style="display: inline-block; margin-right: 10px;">
+                                    <input type="radio" name="sex" value="male">
+                                    <span class="checkmark"></span>
+                                    Male
+                                </label>
+                                <label class="radio-option" style="display: inline-block;">
+                                    <input type="radio" name="sex" value="female">
+                                    <span class="checkmark"></span>
+                                    Female
+                                </label>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 8px; border: 1px solid #1a2a6c;">
+                            <strong>Father's Name:</strong> 
+                            <input type="text" id="fatherName" placeholder="Enter father's name" style="width: 70%; border: none; border-bottom: 1px solid #000; padding: 2px; margin-left: 5px;">
+                        </td>
+                        <td style="padding: 8px; border: 1px solid #1a2a6c;">
+                            <strong>ID Card No:</strong> 
+                            <input type="text" id="idCard" placeholder="XXXXX-XXXXXXX-X" style="width: 80%; border: none; border-bottom: 1px solid #000; padding: 2px; margin-left: 5px;">
+                        </td>
+                        <td style="padding: 8px; border: 1px solid #1a2a6c;">
+                            <strong>Donor Bag No:</strong> 
+                            <input type="text" id="bagNo" placeholder="Bag number" style="width: 70%; border: none; border-bottom: 1px solid #000; padding: 2px; margin-left: 5px;">
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 8px; border: 1px solid #1a2a6c;">
+                            <strong>Contact No:</strong> 
+                            <input type="tel" id="contactNo" placeholder="03XX-XXXXXXX" style="width: 70%; border: none; border-bottom: 1px solid #000; padding: 2px; margin-left: 5px;">
+                        </td>
+                        <td colspan="2" style="padding: 8px; border: 1px solid #1a2a6c;">
+                            <strong>Address:</strong> 
+                            <input type="text" id="address" placeholder="Complete address" style="width: 85%; border: none; border-bottom: 1px solid #000; padding: 2px; margin-left: 5px;">
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <!-- Section 2: Medical Examination Data -->
+        <div class="form-section">
+            <div class="section-title">▼ Medical Examination Data</div>
+            <div class="medical-section">
+                <div class="medical-field">
+                    <label>HB (G/dl):</label>
+                    <input type="text" id="hb" placeholder="g/dl">
+                </div>
+                <div class="medical-field">
+                    <label>ABO/RH:</label>
+                    <input type="text" id="abo" placeholder="Blood group">
+                </div>
+                <div class="medical-field">
+                    <label>Weight:</label>
+                    <input type="text" id="weight" placeholder="kg">
+                </div>
+                <div class="medical-field">
+                    <label>Temp:</label>
+                    <input type="text" id="temp" placeholder="°F">
+                </div>
+                <div class="medical-field">
+                    <label>BP:</label>
+                    <input type="text" id="bp" placeholder="mmHg">
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 3: Donor Questionnaire -->
+        <div class="questions-section">
+            <table class="questions-table">
+                <thead>
+                    <tr>
+                        <th class="q-header" style="width: 80%;">Questions</th>
+                        <th style="width: 10%;">Yes</th>
+                        <th style="width: 10%;">No</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="question-cell"><span class="question-num">1.</span>Have you eaten some food in the last 8 hours?</td>
+                        <td class="answer-cell">
+                            <label class="table-radio">
+                                <input type="radio" name="q1" value="yes">
+                                <span class="check"></span>
+                            </label>
+                        </td>
+                        <td class="answer-cell">
+                            <label class="table-radio">
+                                <input type="radio" name="q1" value="no" checked>
+                                <span class="check"></span>
+                            </label>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="question-cell"><span class="question-num">2.</span>Have you donated blood 90 days ago?</td>
+                        <td class="answer-cell">
+                            <label class="table-radio">
+                                <input type="radio" name="q2" value="yes">
+                                <span class="check"></span>
+                            </label>
+                        </td>
+                        <td class="answer-cell">
+                            <label class="table-radio">
+                                <input type="radio" name="q2" value="no" checked>
+                                <span class="check"></span>
+                            </label>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="question-cell"><span class="question-num">3.</span>In the last three days, have you taken medicine like asprine antibiotics or any vccint like TT, hepatitis B or A?</td>
+                        <td class="answer-cell">
+                            <label class="table-radio">
+                                <input type="radio" name="q3" value="yes">
+                                <span class="check"></span>
+                            </label>
+                        </td>
+                        <td class="answer-cell">
+                            <label class="table-radio">
+                                <input type="radio" name="q3" value="no" checked>
+                                <span class="check"></span>
+                            </label>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="question-cell"><span class="question-num">4.</span>Have you ever suffered from major disease of the hear, lungs, kidney, thyroid, skin, liver, jaundice, epilepsy, high blood pressure, allergy, stomach ulcer, swollenglands, continuous fever, unexplained weight loss, continuous diarrhea, continuous cough, T.B?</td>
+                        <td class="answer-cell">
+                            <label class="table-radio">
+                                <input type="radio" name="q4" value="yes">
+                                <span class="check"></span>
+                            </label>
+                        </td>
+                        <td class="answer-cell">
+                            <label class="table-radio">
+                                <input type="radio" name="q4" value="no" checked>
+                                <span class="check"></span>
+                            </label>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="question-cell"><span class="question-num">5.</span>Have you undergone any operation in last 6 months?</td>
+                        <td class="answer-cell">
+                            <label class="table-radio">
+                                <input type="radio" name="q5" value="yes">
+                                <span class="check"></span>
+                            </label>
+                        </td>
+                        <td class="answer-cell">
+                            <label class="table-radio">
+                                <input type="radio" name="q5" value="no" checked>
+                                <span class="check"></span>
+                            </label>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="question-cell"><span class="question-num">6.</span>In last one year, have you had a tatto, eat or body Piercineg done?</td>
+                        <td class="answer-cell">
+                            <label class="table-radio">
+                                <input type="radio" name="q6" value="yes">
+                                <span class="check"></span>
+                            </label>
+                        </td>
+                        <td class="answer-cell">
+                            <label class="table-radio">
+                                <input type="radio" name="q6" value="no" checked>
+                                <span class="check"></span>
+                            </label>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="question-cell"><span class="question-num">7.</span>In last one year, have you received rabies vaccination or blood transfusion?</td>
+                        <td class="answer-cell">
+                            <label class="table-radio">
+                                <input type="radio" name="q7" value="yes">
+                                <span class="check"></span>
+                            </label>
+                        </td>
+                        <td class="answer-cell">
+                            <label class="table-radio">
+                                <input type="radio" name="q7" value="no" checked>
+                                <span class="check"></span>
+                            </label>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="question-cell"><span class="question-num">8.</span>Has your Blood ever been tested 'POSITIVE' for Hepatitis B/H epatitis C or HIV or VDRL?</td>
+                        <td class="answer-cell">
+                            <label class="table-radio">
+                                <input type="radio" name="q8" value="yes">
+                                <span class="check"></span>
+                            </label>
+                        </td>
+                        <td class="answer-cell">
+                            <label class="table-radio">
+                                <input type="radio" name="q8" value="no" checked>
+                                <span class="check"></span>
+                            </label>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="question-cell"><span class="question-num">9.</span>In the last three year, have you suffered from malaria or taken treatment for malaria?</td>
+                        <td class="answer-cell">
+                            <label class="table-radio">
+                                <input type="radio" name="q9" value="yes">
+                                <span class="check"></span>
+                            </label>
+                        </td>
+                        <td class="answer-cell">
+                            <label class="table-radio">
+                                <input type="radio" name="q9" value="no" checked>
+                                <span class="check"></span>
+                            </label>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="question-cell"><span class="question-num">10.</span>In Case you are a women are you pregnant, berast feeding a child of less than one year or had an abortin In the last six months?</td>
+                        <td class="answer-cell">
+                            <label class="table-radio">
+                                <input type="radio" name="q10" value="yes">
+                                <span class="check"></span>
+                            </label>
+                        </td>
+                        <td class="answer-cell">
+                            <label class="table-radio">
+                                <input type="radio" name="q10" value="no" checked>
+                                <span class="check"></span>
+                            </label>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Section 4: Statement of Consent -->
+        <div class="consent-section">
+            <div class="consent-title">Statement Of Consent</div>
+            <div class="consent-box">
+                <p class="consent-text-english">
+                    I want to donate my blood with my own will, No one forced me to donate the blood. The above mentioned information is correct. I have been inofirmed about all the hazards/complications of Blood Donation.
+                </p>
+                <p class="consent-text-urdu" dir="rtl">
+                میں اپنی مرضی سے خون عطیہ کرنا چاہتا/چاہتی ہوں، مجھے کسی نے خون عطیہ کرنے کے دوران ہونے والی تمام پیچیدگیوں کے بارے میں مکمل آگاہ کیا گیا ہے۔ لہٰذا کسی بھی نقصان کی صورت میں بلڈ بینک عملہ انتظامیہ ذمہ دار نہیں ہوں گے۔
+                </p>
+            </div>
+        </div>
+
+        <!-- Section 5: Witness Information -->
+        <div class="person-section witness">
+            <div class="section-title">
+                <span class="section-icon">W</span>
+                <span class="section-title-text">Witness Information</span>
+            </div>
+            <div class="person-grid">
+                <div class="form-field">
+                    <label>Witness Name:</label>
+                    <input type="text" id="witnessName" placeholder="Full name">
+                </div>
+                <div class="form-field">
+                    <label>Phone Number:</label>
+                    <input type="tel" id="witnessPhone" placeholder="03XX-XXXXXXX">
+                </div>
+                <div class="form-field full-row">
+                    <label>Address:</label>
+                    <input type="text" id="witnessAddress" placeholder="Complete address">
+                </div>
+                <div class="form-field">
+                    <label>CNIC Number:</label>
+                    <input type="text" id="witnessCNIC" placeholder="XXXXX-XXXXXXX-X">
+                </div>
+                <div class="form-field">
+                    <label>Relation to Donor:</label>
+                    <input type="text" id="witnessRelation" placeholder="e.g. Friend, Family">
+                </div>
+            </div>
+            <div class="signature-area">
+                <div class="signature-box">
+                    <div class="signature-line"></div>
+                    <div class="signature-label">Witness Signature</div>
+                </div>
+                <div class="signature-box">
+                    <div class="signature-line" style="border-bottom-style: dashed; border-bottom-width: 1px;"></div>
+                    <div class="date-stamp">Date: ____________</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sectio Donor & Technician Signatures -->
+        <div class="person-section donor-technician-section" style="background-color: #fafafa; border: 1px solid #1a2a6c;">
+            <div class="section-title">
+                <span class="section-icon" style="background-color: #1a2a6c;">✓</span>
+                <span class="section-title-text" style="color: #1a2a6c;">Donor & Technician Signatures</span>
+            </div>
+            
+            <table class="signature-table">
+                <thead>
+                    <tr>
+                        <th style="width: 50%; background-color: #1a2a6c; color: white; padding: 10px; text-align: left; border: 1px solid #1a2a6c;">Donor Signature</th>
+                        <th style="width: 50%; background-color: #1a2a6c; color: white; padding: 10px; text-align: left; border: 1px solid #1a2a6c;">Technician Signature</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td style="padding: 30px 8px; border: 1px solid #1a2a6c; vertical-align: top; height: 80px;">
+                            <div class="signature-line" style="width: 90%;"></div>
+                        </td>
+                        <td style="padding: 30px 8px; border: 1px solid #1a2a6c; vertical-align: top; height: 80px;">
+                            <div class="signature-line" style="width: 90%;"></div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Blood Bank Consent Form - Interactive JavaScript
+         * Handles form interactions, validation, and printing
+         * Includes Biometric Fingerprint Reader Integration
+         */
+
+        document.addEventListener('DOMContentLoaded', function() {
+            'use strict';
+
+            // Set today's date in the report date field
+            const today = new Date().toISOString().split('T')[0];
+            const reportDateField = document.getElementById('reportDate');
+            if (reportDateField) {
+                reportDateField.value = today;
+            }
+
+            // Set generated date in footer
+            const generatedDate = document.getElementById('generatedDate');
+            if (generatedDate) {
+                const options = { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' };
+                generatedDate.textContent = new Date().toLocaleDateString('en-US', options);
+            }
+
+            // ===================================
+            // Radio Button Visual Feedback
+            // ===================================
+            const allRadios = document.querySelectorAll('input[type="radio"]');
+            allRadios.forEach(radio => {
+                radio.addEventListener('change', function() {
+                    // Visual feedback handled by CSS
+                    console.log(`Radio changed: ${this.name} = ${this.value}`);
+                });
+            });
+
+            // ===================================
+            // Form Field Animation on Focus
+            // ===================================
+            const allInputs = document.querySelectorAll('input[type="text"], input[type="number"], input[type="tel"], input[type="date"]');
+            allInputs.forEach(input => {
+                input.addEventListener('focus', function() {
+                    this.parentElement.style.transform = 'scale(1.01)';
+                    this.parentElement.style.transition = 'transform 0.2s';
+                });
+                
+                input.addEventListener('blur', function() {
+                    this.parentElement.style.transform = 'scale(1)';
+                });
+            });
+
+            // ===================================
+            // Auto-format CNIC inputs
+            // ===================================
+            const cnicFields = document.querySelectorAll('input[placeholder*="XXXXX-XXXXXXX"]');
+            cnicFields.forEach(field => {
+                field.addEventListener('input', function(e) {
+                    let value = e.target.value.replace(/\D/g, '');
+                    if (value.length > 5) {
+                        value = value.slice(0, 5) + '-' + value.slice(5);
+                    }
+                    if (value.length > 13) {
+                        value = value.slice(0, 13) + '-' + value.slice(13, 14);
+                    }
+                    e.target.value = value;
+                });
+            });
+
+            // ===================================
+            // Auto-format Phone inputs
+            // ===================================
+            const phoneFields = document.querySelectorAll('input[placeholder*="03XX-XXXXXXX"]');
+            phoneFields.forEach(field => {
+                field.addEventListener('input', function(e) {
+                    let value = e.target.value.replace(/\D/g, '');
+                    if (value.length > 4) {
+                        value = value.slice(0, 4) + '-' + value.slice(4, 11);
+                    }
+                    e.target.value = value;
+                });
+            });
+
+            // ===================================
+            // Signature Line Click Handler
+            // ===================================
+            const signatureLines = document.querySelectorAll('.signature-line');
+            signatureLines.forEach(line => {
+                line.addEventListener('click', function() {
+                    if (this.style.borderBottomStyle !== 'dashed') {
+                        const name = prompt('Enter signer name (optional):');
+                        if (name) {
+                            this.style.fontStyle = 'italic';
+                            this.style.color = '#1a2a6c';
+                            this.style.textAlign = 'center';
+                            this.style.paddingTop = '5px';
+                            this.style.fontSize = '14px';
+                            this.style.fontFamily = 'Playfair Display, cursive';
+                            this.textContent = name;
+                        }
+                    }
+                });
+            });
+
+            // ===================================
+            // Form Validation
+            // ===================================
+            window.validateForm = function() {
+                let isValid = true;
+                const requiredFields = [
+                    'donorName', 'donorAge', 'fatherName', 'idCard',
+                    'contactNo', 'address', 'witnessName', 'witnessPhone',
+                    'witnessCNIC', 'eyewitnessName', 'eyewitnessPhone',
+                    'eyewitnessCNIC', 'testifierName', 'testifierPhone',
+                    'testifierCNIC'
+                ];
+
+                requiredFields.forEach(id => {
+                    const field = document.getElementById(id);
+                    if (field && !field.value.trim()) {
+                        isValid = false;
+                        field.style.borderColor = '#dc3545';
+                        field.style.backgroundColor = '#fff5f5';
+                    } else if (field) {
+                        field.style.borderColor = '#1a2a6c';
+                        field.style.backgroundColor = '#ffffff';
+                    }
+                });
+
+                // Check sex radio
+                const sexSelected = document.querySelector('input[name="sex"]:checked');
+                if (!sexSelected) {
+                    isValid = false;
+                    alert('Please select Gender/Sex');
+                }
+
+                return isValid;
+            };
+
+            // ===================================
+            // Save Form Data with Excel Export
+            // ===================================
+            window.saveForm = function() {
+                if (!validateForm()) {
+                    alert('Please fill in all required fields before saving.');
+                    return;
+                }
+
+                const formData = {};
+                allInputs.forEach(input => {
+                    if (input.id) formData[input.id] = input.value;
+                });
+                
+                allRadios.forEach(radio => {
+                    if (radio.checked) {
+                        formData[radio.name] = radio.value;
+                    }
+                });
+
+                // Save biometric data
+                const biometricDataFields = document.querySelectorAll('input[type="hidden"][id$="BiometricData"], input[type="hidden"][id$="BiometricTemplate"]');
+                biometricDataFields.forEach(field => {
+                    formData[field.id] = field.value;
+                });
+
+                localStorage.setItem('bloodBankFormData', JSON.stringify(formData));
+
+                // Save to local storage using BloodBankStorage
+                if (typeof BloodBankStorage !== 'undefined') {
+                    const donorRecord = {
+                        donorName: formData.donorName || '',
+                        age: formData.donorAge || '',
+                        sex: formData.sex || '',
+                        fatherName: formData.fatherName || '',
+                        idCard: formData.idCard || '',
+                        bagNo: formData.bagNo || '',
+                        contactNo: formData.contactNo || '',
+                        address: formData.address || '',
+                        bloodGroup: formData.abo || '',
+                        hb: formData.hb || '',
+                        weight: formData.weight || '',
+                        temp: formData.temp || '',
+                        bp: formData.bp || '',
+                        q1: formData.q1 || '',
+                        q2: formData.q2 || '',
+                        q3: formData.q3 || '',
+                        q4: formData.q4 || '',
+                        q5: formData.q5 || '',
+                        q6: formData.q6 || '',
+                        q7: formData.q7 || '',
+                        q8: formData.q8 || '',
+                        q9: formData.q9 || '',
+                        q10: formData.q10 || '',
+                        witnessName: formData.witnessName || '',
+                        witnessPhone: formData.witnessPhone || '',
+                        witnessAddress: formData.witnessAddress || '',
+                        witnessCNIC: formData.witnessCNIC || '',
+                        witnessRelation: formData.witnessRelation || ''
+                    };
+                    
+                    const storageResult = BloodBankStorage.addRecord('donor', donorRecord);
+                    if (storageResult.success) {
+                        console.log('✅ Donor record saved to local storage:', storageResult.record.id);
+                    } else {
+                        console.warn('⚠️ Local storage save failed:', storageResult.message);
+                    }
+                }
+
+                alert('✅ Record saved successfully.');
+            };
+
+            // ===================================
+            // Save Donor Record to Excel
+            // ===================================
+            function saveDonorToExcel(formData) {
+                try {
+                    const now = new Date();
+                    const recordId = 'DON-' + Date.now().toString().slice(-8);
+                    
+                    // Prepare record with metadata
+                    const excelRecord = {
+                        'Record ID': recordId,
+                        'Date': now.toLocaleDateString('en-GB'),
+                        'Time': now.toLocaleTimeString('en-GB'),
+                        'User/Operator': 'System',
+                        'Record Creation Timestamp': now.toISOString(),
+                        'Donor Name': formData.donorName || '',
+                        'Age': formData.donorAge || '',
+                        'Sex': formData.sex || '',
+                        "Father's Name": formData.fatherName || '',
+                        'ID Card No': formData.idCard || '',
+                        'Donor Bag No': formData.bagNo || '',
+                        'Contact No': formData.contactNo || '',
+                        'Address': formData.address || '',
+                        'HB (G/dl)': formData.hb || '',
+                        'ABO/RH': formData.abo || '',
+                        'Weight (kg)': formData.weight || '',
+                        'Temp (°F)': formData.temp || '',
+                        'BP (mmHg)': formData.bp || '',
+                        'Q1 - Eaten in last 8 hours': formData.q1 || '',
+                        'Q2 - Donated 90 days ago': formData.q2 || '',
+                        'Q3 - Taken medicine recently': formData.q3 || '',
+                        'Q4 - Major disease history': formData.q4 || '',
+                        'Q5 - Operation in last 6 months': formData.q5 || '',
+                        'Q6 - Tattoo/ear piercing in last year': formData.q6 || '',
+                        'Q7 - Rabies vaccination/blood transfusion': formData.q7 || '',
+                        'Q8 - Blood tested positive for Hepatitis/HIV': formData.q8 || '',
+                        'Q9 - Malaria in last 3 years': formData.q9 || '',
+                        'Q10 - Pregnancy/breast feeding/abortion': formData.q10 || '',
+                        'Witness Name': formData.witnessName || '',
+                        'Witness Phone': formData.witnessPhone || '',
+                        'Witness Address': formData.witnessAddress || '',
+                        'Witness CNIC': formData.witnessCNIC || '',
+                        'Witness Relation': formData.witnessRelation || ''
+                    };
+
+                    // Get existing records from localStorage
+                    let existingRecords = [];
+                    const savedRecords = localStorage.getItem('donorExcelRecords');
+                    if (savedRecords) {
+                        try {
+                            existingRecords = JSON.parse(savedRecords);
+                        } catch (e) {
+                            console.error('Error parsing existing records:', e);
+                        }
+                    }
+
+                    // Check for duplicate (same donor name, ID card, and bag number within last minute)
+                    const isDuplicate = existingRecords.some(record => {
+                        const recordTime = new Date(record['Record Creation Timestamp']);
+                        const timeDiff = now - recordTime;
+                        return timeDiff < 60000 && 
+                               record['Donor Name'] === excelRecord['Donor Name'] &&
+                               record['ID Card No'] === excelRecord['ID Card No'] &&
+                               record['Donor Bag No'] === excelRecord['Donor Bag No'];
+                    });
+
+                    if (isDuplicate) {
+                        console.warn('Duplicate record detected, skipping Excel save');
+                        return;
+                    }
+
+                    // Add new record
+                    existingRecords.push(excelRecord);
+                    localStorage.setItem('donorExcelRecords', JSON.stringify(existingRecords));
+
+                    // Create worksheet
+                    const ws = XLSX.utils.json_to_sheet(existingRecords);
+                    
+                    // Create workbook
+                    const wb = XLSX.utils.book_new();
+                    XLSX.utils.book_append_sheet(wb, ws, 'Donor Records');
+                    
+                    // Generate filename with date
+                    const dateStr = now.toISOString().split('T')[0];
+                    const filename = `Donor_Records_${dateStr}.xlsx`;
+                    
+                    // Download file
+                    XLSX.writeFile(wb, filename);
+                    
+                    console.log('Donor record saved to Excel:', filename);
+                } catch (error) {
+                    console.error('Error saving to Excel:', error);
+                    alert('Warning: Form saved but Excel export failed. Please check browser console.');
+                }
+            }
+
+            // ===================================
+            // Load Form Data
+            // ===================================
+            const savedData = localStorage.getItem('bloodBankFormData');
+            if (savedData) {
+                try {
+                    const formData = JSON.parse(savedData);
+                    Object.keys(formData).forEach(key => {
+                        const field = document.getElementById(key);
+                        if (field) {
+                            field.value = formData[key];
+                        } else {
+                            const radio = document.querySelector(`input[name="${key}"][value="${formData[key]}"]`);
+                            if (radio) radio.checked = true;
+                        }
+                    });
+                    console.log('Form data loaded from previous session.');
+                } catch (e) {
+                    console.error('Error loading saved data:', e);
+                }
+            }
+
+            // ===================================
+            // Reset Form
+            // ===================================
+            window.resetForm = function() {
+                if (confirm('⚠️ Are you sure you want to reset the entire form? This will clear all entered data.')) {
+                    document.querySelectorAll('input[type="text"], input[type="number"], input[type="tel"]').forEach(input => {
+                        input.value = '';
+                        input.style.borderColor = '#1a2a6c';
+                        input.style.backgroundColor = '#ffffff';
+                    });
+                    
+                    allRadios.forEach(radio => {
+                        if (radio.name.startsWith('q')) {
+                            radio.checked = (radio.value === 'no');
+                        } else {
+                            radio.checked = false;
+                        }
+                    });
+                    
+                    signatureLines.forEach(line => {
+                        if (line.style.borderBottomStyle !== 'dashed') {
+                            line.textContent = '';
+                            line.style.fontStyle = '';
+                            line.style.color = '';
+                            line.style.textAlign = '';
+                            line.style.paddingTop = '';
+                            line.style.fontSize = '';
+                            line.style.fontFamily = '';
+                        }
+                    });
+
+                    // Reset biometric boxes
+                    resetBiometricBox('witness');
+                    resetBiometricBox('technician');
+                    resetBiometricBox('donor');
+                    
+                    localStorage.removeItem('bloodBankFormData');
+                    alert('🔄 Form has been reset successfully.');
+                }
+            };
+
+            // ===================================
+            // Reset Individual Biometric Box
+            // ===================================
+            function resetBiometricBox(personType) {
+                const box = document.getElementById(personType + 'Biometric');
+                const preview = document.getElementById(personType + 'BiometricPreview');
+                const status = document.getElementById(personType + 'BiometricStatus');
+                const dataField = document.getElementById(personType + 'BiometricData');
+                const templateField = document.getElementById(personType + 'BiometricTemplate');
+
+                if (box) {
+                    box.classList.remove('state-scanning', 'state-captured', 'state-error');
+                    box.classList.add('state-idle');
+                }
+                if (preview) preview.style.backgroundImage = '';
+                if (status) {
+                    status.textContent = 'Waiting for Scan';
+                }
+                if (dataField) dataField.value = '';
+                if (templateField) templateField.value = '';
+            }
+            window.resetBiometricBox = resetBiometricBox;
+
+            // ===================================
+            // Print Form
+            // ===================================
+            window.printForm = function() {
+                window.print();
+            };
+
+            // ===================================
+            // BIOMETRIC FINGERPRINT READER
+            // ===================================
+            /*
+             * ============================================================
+             * FINGERPRINT READER SDK INTEGRATION
+             * ============================================================
+             * 
+             * This module is designed to work with popular fingerprint
+             * reader SDKs. Uncomment the appropriate section below
+             * based on the hardware you are using.
+             * 
+             * SUPPORTED SDKs:
+             * - DigitalPersona / U.are.U SDK
+             * - SecuGen Hamster Plus / Pro
+             * - Mantra MFS100
+             * - Morpho (Safran) MSO
+             * - Web Authentication API (WebAuthn)
+             * - Custom WebSocket/MQTT based readers
+             * 
+             * ============================================================
+             */
+
+            // Configuration - Select your SDK
+            const FINGERPRINT_CONFIG = {
+                sdk: 'demo',           // 'digitalpersona' | 'secugen' | 'mantra' | 'morpho' | 'webauthn' | 'demo'
+                quality: 60,           // Min quality threshold (0-100)
+                timeout: 10000,        // Capture timeout in ms
+                retries: 3             // Max capture retries
+            };
+
+            // Demo placeholder fingerprint generator
+            function generateDemoFingerprint(personType) {
+                const patterns = [
+                    'M 30 50 Q 100 20, 170 50 Q 180 100, 170 150 Q 100 180, 30 150 Q 20 100, 30 50',
+                    'M 35 45 Q 100 25, 165 45 Q 175 100, 165 155 Q 100 175, 35 155 Q 25 100, 35 45',
+                    'M 40 55 Q 100 30, 160 55 Q 170 100, 160 145 Q 100 170, 40 145 Q 30 100, 40 55'
+                ];
+                const randomPattern = patterns[Math.floor(Math.random() * patterns.length)];
+                const personHash = personType.split('').reduce((a, b) => a + b.charCodeAt(0), 0);
+                
+                const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+                    <rect width="200" height="200" fill="#ffffff"/>
+                    <g fill="none" stroke="#1a2a6c" stroke-width="1.4" opacity="0.85">
+                        <ellipse cx="100" cy="100" rx="35" ry="42"/>
+                        <ellipse cx="100" cy="100" rx="50" ry="58"/>
+                        <ellipse cx="100" cy="100" rx="65" ry="72"/>
+                        <ellipse cx="100" cy="100" rx="80" ry="85"/>
+                        <path d="${randomPattern}"/>
+                        <path d="M 50 80 Q 100 65, 150 80"/>
+                        <path d="M 50 100 Q 100 85, 150 100"/>
+                        <path d="M 50 120 Q 100 135, 150 120"/>
+                        <path d="M 55 135 Q 100 150, 145 135"/>
+                    </g>
+                    <circle cx="100" cy="100" r="3" fill="#1a2a6c"/>
+                    <text x="100" y="195" text-anchor="middle" font-size="6" fill="#1a2a6c" opacity="0.5">${personType.toUpperCase()}</text>
+                </svg>`;
+                return 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
+            }
+
+            // Generate biometric template (mock)
+            function generateBiometricTemplate(personType) {
+                const timestamp = Date.now();
+                const personCode = personType.charCodeAt(0) * 1000 + personType.charCodeAt(1);
+                return btoa(JSON.stringify({
+                    type: 'fingerprint_template',
+                    person: personType,
+                    capturedAt: timestamp,
+                    quality: 85 + Math.floor(Math.random() * 15),
+                    format: 'ISO_19794_2',
+                    dataHash: (timestamp * personCode).toString(16)
+                }));
+            }
+
+            // ===================================
+            // Main Capture Function
+            // ===================================
+            window.captureFingerprint = function(personType) {
+                const box = document.getElementById(personType + 'Biometric');
+                const status = document.getElementById(personType + 'BiometricStatus');
+                const preview = document.getElementById(personType + 'BiometricPreview');
+                const dataField = document.getElementById(personType + 'BiometricData');
+                const templateField = document.getElementById(personType + 'BiometricTemplate');
+
+                if (!box) {
+                    console.error('Biometric box not found for:', personType);
+                    return;
+                }
+
+                // Reset to scanning state
+                box.classList.remove('state-idle', 'state-captured', 'state-error');
+                box.classList.add('state-scanning');
+                status.textContent = 'Scanning...';
+
+                /*
+                 * ============================================
+                 * OPTION 1: DigitalPersona / U.are.U SDK
+                 * ============================================
+                 * 
+                 * if (typeof Fingerprint !== 'undefined' && FINGERPRINT_CONFIG.sdk === 'digitalpersona') {
+                 *     try {
+                 *         Fingerprint.WebApi.sample(
+                 *             FINGERPRINT_CONFIG.quality,
+                 *             function(sample) {
+                 *                 if (sample && sample.sampleData) {
+                 *                     onFingerprintSuccess(personType, sample.sampleData, sample);
+                 *                 } else {
+                 *                     onFingerprintError(personType, 'No sample captured');
+                 *                 }
+                 *             }
+                 *         );
+                 *     } catch (e) {
+                 *         onFingerprintError(personType, e.message);
+                 *     }
+                 *     return;
+                 * }
+                 * 
+                 * ============================================
+                 * OPTION 2: SecuGen SDK
+                 * ============================================
+                 * 
+                 * if (typeof SecuGenFPDevice !== 'undefined' && FINGERPRINT_CONFIG.sdk === 'secugen') {
+                 *     SecuGenFPDevice.OpenDevice();
+                 *     SecuGenFPDevice.CaptureImage(function(result) {
+                 *         if (result.success) {
+                 *             onFingerprintSuccess(personType, result.imageData, result);
+                 *         } else {
+                 *             onFingerprintError(personType, result.error);
+                 *         }
+                 *     });
+                 *     return;
+                 * }
+                 * 
+                 * ============================================
+                 * OPTION 3: Mantra MFS100 SDK
+                 * ============================================
+                 * 
+                 * if (typeof MFS100 !== 'undefined' && FINGERPRINT_CONFIG.sdk === 'mantra') {
+                 *     MFS100.init(function(initResult) {
+                 *         if (initResult.status === 0) {
+                 *             MFS100.capture(function(captureResult) {
+                 *                 if (captureResult.status === 0) {
+                 *                     onFingerprintSuccess(personType, captureResult.BitMapData, captureResult);
+                 *                 } else {
+                 *                     onFingerprintError(personType, captureResult.error);
+                 *                 }
+                 *             });
+                 *         }
+                 *     });
+                 *     return;
+                 * }
+                 * 
+                 * ============================================
+                 * OPTION 4: WebAuthn API (Modern Browsers)
+                 * ============================================
+                 * 
+                 * if (window.PublicKeyCredential && FINGERPRINT_CONFIG.sdk === 'webauthn') {
+                 *     const challenge = new Uint8Array(32);
+                 *     crypto.getRandomValues(challenge);
+                 *     
+                 *     navigator.credentials.create({
+                 *         publicKey: {
+                 *             challenge: challenge,
+                 *             rp: { name: 'Diraj Blood Bank' },
+                 *             user: {
+                 *                 id: new TextEncoder().encode(personType + '_' + Date.now()),
+                 *                 name: personType,
+                 *                 displayName: personType
+                 *             },
+                 *             pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+                 *             authenticatorSelection: {
+                 *                 authenticatorAttachment: 'platform',
+                 *                 userVerification: 'required'
+                 *             },
+                 *             timeout: FINGERPRINT_CONFIG.timeout
+                 *         }
+                 *     }).then(credential => {
+                 *         onFingerprintSuccess(personType, 'webauthn_credential', credential);
+                 *     }).catch(err => {
+                 *         onFingerprintError(personType, err.message);
+                 *     });
+                 *     return;
+                 * }
+                 * 
+                 * ============================================
+                 * OPTION 5: WebSocket / Custom Reader
+                 * ============================================
+                 * 
+                 * if (FINGERPRINT_CONFIG.sdk === 'websocket') {
+                 *     const ws = new WebSocket('ws://localhost:8080/fingerprint');
+                 *     ws.onopen = () => ws.send(JSON.stringify({ action: 'capture', person: personType }));
+                 *     ws.onmessage = (event) => {
+                 *         const data = JSON.parse(event.data);
+                 *         if (data.success) {
+                 *             onFingerprintSuccess(personType, data.image, data);
+                 *         } else {
+                 *             onFingerprintError(personType, data.error);
+                 *         }
+                 *     };
+                 *     ws.onerror = () => onFingerprintError(personType, 'WebSocket connection failed');
+                 *     return;
+                 * }
+                 */
+
+                // ============================================
+                // DEMO MODE: Simulate fingerprint capture
+                // (Replace with real SDK call in production)
+                // ============================================
+                setTimeout(() => {
+                    const mockImageData = generateDemoFingerprint(personType);
+                    const templateData = generateBiometricTemplate(personType);
+                    
+                    if (preview) preview.style.backgroundImage = `url('${mockImageData}')`;
+                    if (dataField) dataField.value = mockImageData;
+                    if (templateField) templateField.value = templateData;
+
+                    box.classList.remove('state-scanning', 'state-error');
+                    box.classList.add('state-captured');
+                    status.textContent = '✓ Fingerprint Captured';
+                    
+                    console.log(`✅ ${personType.toUpperCase()} fingerprint captured successfully`);
+                }, 1800);
+            };
+
+            // ===================================
+            // Success Handler
+            // ===================================
+            function onFingerprintSuccess(personType, imageData, rawData) {
+                const box = document.getElementById(personType + 'Biometric');
+                const status = document.getElementById(personType + 'BiometricStatus');
+                const preview = document.getElementById(personType + 'BiometricPreview');
+                const dataField = document.getElementById(personType + 'BiometricData');
+                const templateField = document.getElementById(personType + 'BiometricTemplate');
+
+                let imageUrl = '';
+                if (typeof imageData === 'string' && imageData.startsWith('data:')) {
+                    imageUrl = imageData;
+                } else if (imageData instanceof ArrayBuffer || imageData instanceof Uint8Array) {
+                    const bytes = new Uint8Array(imageData);
+                    let binary = '';
+                    for (let i = 0; i < bytes.byteLength; i++) {
+                        binary += String.fromCharCode(bytes[i]);
+                    }
+                    imageUrl = 'data:image/bmp;base64,' + btoa(binary);
+                } else {
+                    imageUrl = generateDemoFingerprint(personType);
+                }
+
+                if (preview) preview.style.backgroundImage = `url('${imageUrl}')`;
+                if (dataField) dataField.value = imageUrl;
+                if (templateField) templateField.value = generateBiometricTemplate(personType);
+
+                box.classList.remove('state-scanning', 'state-error');
+                box.classList.add('state-captured');
+                status.textContent = '✓ Fingerprint Captured';
+                
+                console.log(`✅ ${personType.toUpperCase()} fingerprint captured successfully`);
+            }
+            window.onFingerprintSuccess = onFingerprintSuccess;
+
+            // ===================================
+            // Error Handler
+            // ===================================
+            function onFingerprintError(personType, errorMessage) {
+                const box = document.getElementById(personType + 'Biometric');
+                const status = document.getElementById(personType + 'BiometricStatus');
+
+                box.classList.remove('state-scanning', 'state-captured');
+                box.classList.add('state-error');
+                status.textContent = '✗ Scan Failed';
+                
+                console.error(`❌ ${personType.toUpperCase()} fingerprint error:`, errorMessage);
+                
+                setTimeout(() => {
+                    box.classList.remove('state-error');
+                    box.classList.add('state-idle');
+                    status.textContent = 'Waiting for Scan';
+                }, 3000);
+            }
+            window.onFingerprintError = onFingerprintError;
+
+            // ===================================
+            // Console message
+            // ===================================
+            console.log('✅ Blood Bank Consent Form initialized successfully.');
+            console.log('📋 Form No: BBNH/BB/2024/001 | Version: 2.0');
+            console.log('🔒 Biometric Fingerprint Reader: READY');
+            console.log('💡 Current SDK mode: ' + FINGERPRINT_CONFIG.sdk);
+            console.log('📝 To integrate real SDK, uncomment appropriate section in captureFingerprint() function');
+
+            // Initialize dark mode
+            initDarkMode();
+            
+            // Register Service Worker for PWA
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('service-worker.js')
+                    .then(registration => {
+                        console.log('Service Worker registered with scope:', registration.scope);
+                    })
+                    .catch(error => {
+                        console.log('Service Worker registration failed:', error);
+                    });
+            }
+        });
+
+        // ===================================
+        // Dark Mode Toggle
+        // ===================================
+        function toggleDarkMode() {
+            document.body.classList.toggle('dark-mode');
+            localStorage.setItem('darkMode', document.body.classList.contains('dark-mode') ? 'enabled' : 'disabled');
+        }
+
+        function initDarkMode() {
+            const darkMode = localStorage.getItem('darkMode');
+            if (darkMode === 'enabled') {
+                document.body.classList.add('dark-mode');
+            }
+        }
+    </script>
+</body>
+</html>

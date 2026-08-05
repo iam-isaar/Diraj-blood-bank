@@ -1,0 +1,1715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>View Donor Records - Diraj Blood Bank</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- SheetJS for Excel Export -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    <!-- Local Storage Utility -->
+    <script src="storage-utility.js"></script>
+    <!-- Admin Auth -->
+    <script src="admin-auth.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-gradient: linear-gradient(135deg, #1a2a6c 0%, #2a3a8c 100%);
+            --danger-gradient: linear-gradient(135deg, #d62828 0%, #b00000 100%);
+            --success-gradient: linear-gradient(135deg, #2d7a3a 0%, #3a9a4a 100%);
+            --bg-light: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            --bg-dark: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            --glass-light: rgba(255, 255, 255, 0.85);
+            --glass-dark: rgba(30, 30, 50, 0.85);
+            --text-light: #1a2a6c;
+            --text-dark: #e8e8e8;
+            --card-shadow-light: 0 8px 32px rgba(0, 0, 0, 0.1);
+            --card-shadow-dark: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            min-height: 100vh;
+            background: var(--bg-light);
+            background-attachment: fixed;
+            position: relative;
+            overflow-x: hidden;
+            transition: background 0.3s ease;
+        }
+
+        body.dark-mode {
+            background: var(--bg-dark);
+        }
+
+        /* Animated blood cell background */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-image: 
+                radial-gradient(circle at 20% 30%, rgba(214, 40, 40, 0.04) 0%, transparent 25%),
+                radial-gradient(circle at 80% 70%, rgba(26, 42, 108, 0.05) 0%, transparent 25%),
+                radial-gradient(circle at 50% 50%, rgba(214, 40, 40, 0.03) 0%, transparent 40%);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Top Navbar */
+        .top-navbar {
+            background: linear-gradient(135deg, #1a2a6c 0%, #b00000 100%);
+            padding: 15px 0;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+            position: relative;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+        }
+
+        .navbar-brand-custom {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: white;
+            text-decoration: none;
+            transition: transform 0.3s ease;
+        }
+
+        .navbar-brand-custom:hover {
+            transform: scale(1.02);
+        }
+
+        .navbar-brand-custom img {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: white;
+            padding: 3px;
+            object-fit: contain;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .navbar-brand-text h1 {
+            font-size: 22px;
+            font-weight: 700;
+            margin: 0;
+            line-height: 1.1;
+            font-family: 'Playfair Display', serif;
+            letter-spacing: 0.5px;
+        }
+
+        .navbar-brand-text small {
+            font-size: 11px;
+            opacity: 0.9;
+            font-weight: 400;
+        }
+
+        .navbar-info {
+            color: white;
+            text-align: right;
+            font-size: 13px;
+        }
+
+        .navbar-info i {
+            margin-right: 5px;
+        }
+
+        /* Dark Mode Toggle */
+        .dark-mode-toggle {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: white;
+            font-size: 18px;
+        }
+
+        .dark-mode-toggle:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: rotate(15deg);
+        }
+
+        /* Main Content */
+        .main-content {
+            padding: 30px 0 60px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .page-header {
+            background: var(--glass-light);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 25px 30px;
+            margin-bottom: 25px;
+            box-shadow: var(--card-shadow-light);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        body.dark-mode .page-header {
+            background: var(--glass-dark);
+            box-shadow: var(--card-shadow-dark);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .page-header h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: 28px;
+            font-weight: 700;
+            color: #1a2a6c;
+            margin-bottom: 8px;
+            transition: color 0.3s ease;
+        }
+
+        body.dark-mode .page-header h2 {
+            color: #e8e8e8;
+        }
+
+        .page-header p {
+            color: #666;
+            font-size: 14px;
+            margin: 0;
+            transition: color 0.3s ease;
+        }
+
+        body.dark-mode .page-header p {
+            color: #b8b8b8;
+        }
+
+        /* Search and Filter Section */
+        .search-filter-section {
+            background: var(--glass-light);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 25px 30px;
+            margin-bottom: 25px;
+            box-shadow: var(--card-shadow-light);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        body.dark-mode .search-filter-section {
+            background: var(--glass-dark);
+            box-shadow: var(--card-shadow-dark);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .search-box {
+            position: relative;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 12px 20px 12px 45px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 14px;
+            font-family: 'Poppins', sans-serif;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        body.dark-mode .search-box input {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.2);
+            color: #e8e8e8;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: #1a2a6c;
+            box-shadow: 0 0 0 3px rgba(26, 42, 108, 0.1);
+        }
+
+        .search-box i {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #1a2a6c;
+            font-size: 18px;
+            transition: color 0.3s ease;
+        }
+
+        body.dark-mode .search-box i {
+            color: #e8e8e8;
+        }
+
+        .filter-select {
+            padding: 12px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 14px;
+            font-family: 'Poppins', sans-serif;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        body.dark-mode .filter-select {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.2);
+            color: #e8e8e8;
+        }
+
+        .filter-select:focus {
+            outline: none;
+            border-color: #1a2a6c;
+            box-shadow: 0 0 0 3px rgba(26, 42, 108, 0.1);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-custom {
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            font-family: 'Poppins', sans-serif;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-custom::before {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s ease, height 0.6s ease;
+        }
+
+        .btn-custom:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn-custom span {
+            position: relative;
+            z-index: 1;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #1a2a6c 0%, #2a3a8c 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(26, 42, 108, 0.3);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #2d7a3a 0%, #3a9a4a 100%);
+            color: white;
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(45, 122, 58, 0.3);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+        }
+
+        /* Records Table */
+        .records-section {
+            background: var(--glass-light);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 25px 30px;
+            box-shadow: var(--card-shadow-light);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        body.dark-mode .records-section {
+            background: var(--glass-dark);
+            box-shadow: var(--card-shadow-dark);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .table-responsive {
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .table {
+            margin-bottom: 0;
+        }
+
+        .table thead th {
+            background: linear-gradient(135deg, #1a2a6c 0%, #2a3a8c 100%);
+            color: white;
+            font-weight: 600;
+            font-size: 13px;
+            padding: 15px;
+            border: none;
+            white-space: nowrap;
+            cursor: pointer;
+            user-select: none;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .table thead th:hover {
+            background: linear-gradient(135deg, #2a3a8c 0%, #3a4a9c 100%);
+        }
+
+        .table thead th i {
+            margin-left: 5px;
+            font-size: 12px;
+        }
+
+        .table tbody td {
+            padding: 12px 15px;
+            font-size: 13px;
+            color: #333;
+            border-bottom: 1px solid #f0f0f0;
+            vertical-align: middle;
+            transition: all 0.3s ease;
+        }
+
+        body.dark-mode .table tbody td {
+            color: #e8e8e8;
+            border-bottom-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .table tbody tr {
+            transition: all 0.3s ease;
+        }
+
+        .table tbody tr:hover {
+            background-color: rgba(26, 42, 108, 0.05);
+            transform: scale(1.01);
+        }
+
+        body.dark-mode .table tbody tr:hover {
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+
+        .table tbody tr:nth-child(even) {
+            background-color: rgba(0, 0, 0, 0.02);
+        }
+
+        body.dark-mode .table tbody tr:nth-child(even) {
+            background-color: rgba(255, 255, 255, 0.02);
+        }
+
+        .table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .badge-blood {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .badge-a-positive { background: #ffebee; color: #c62828; }
+        .badge-a-negative { background: #e3f2fd; color: #1565c0; }
+        .badge-b-positive { background: #fff3e0; color: #ef6c00; }
+        .badge-b-negative { background: #f3e5f5; color: #7b1fa2; }
+        .badge-ab-positive { background: #e8f5e9; color: #2e7d32; }
+        .badge-ab-negative { background: #fce4ec; color: #c2185b; }
+        .badge-o-positive { background: #fff8e1; color: #f57f17; }
+        .badge-o-negative { background: #efebe9; color: #5d4037; }
+
+        .view-btn {
+            padding: 6px 12px;
+            background: #1a2a6c;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .view-btn:hover {
+            background: #2a3a8c;
+            transform: scale(1.05);
+            box-shadow: 0 4px 15px rgba(26, 42, 108, 0.3);
+        }
+
+        /* Pagination */
+        .pagination-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        body.dark-mode .pagination-section {
+            border-top-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .pagination-info {
+            font-size: 13px;
+            color: #666;
+            transition: color 0.3s ease;
+        }
+
+        body.dark-mode .pagination-info {
+            color: #b8b8b8;
+        }
+
+        .pagination {
+            margin-bottom: 0;
+        }
+
+        .page-link {
+            color: #1a2a6c;
+            border: 1px solid #e0e0e0;
+            padding: 8px 12px;
+            font-size: 13px;
+            transition: all 0.3s ease;
+        }
+
+        body.dark-mode .page-link {
+            color: #e8e8e8;
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .page-link:hover {
+            background-color: #1a2a6c;
+            color: white;
+            border-color: #1a2a6c;
+            transform: translateY(-2px);
+        }
+
+        .page-item.active .page-link {
+            background-color: #1a2a6c;
+            border-color: #1a2a6c;
+        }
+
+        /* Modal */
+        .modal-header {
+            background: linear-gradient(135deg, #1a2a6c 0%, #2a3a8c 100%);
+            color: white;
+        }
+
+        .modal-title {
+            font-family: 'Playfair Display', serif;
+            font-weight: 700;
+        }
+
+        .modal-body {
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+
+        .detail-row {
+            display: flex;
+            padding: 10px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        body.dark-mode .detail-row {
+            border-bottom-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .detail-label {
+            font-weight: 600;
+            color: #1a2a6c;
+            width: 40%;
+            flex-shrink: 0;
+            transition: color 0.3s ease;
+        }
+
+        body.dark-mode .detail-label {
+            color: #e8e8e8;
+        }
+
+        .detail-value {
+            color: #333;
+            flex: 1;
+            transition: color 0.3s ease;
+        }
+
+        body.dark-mode .detail-value {
+            color: #b8b8b8;
+        }
+
+        .detail-row:last-child {
+            border-bottom: none;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty-state i {
+            font-size: 64px;
+            margin-bottom: 20px;
+            color: #ddd;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .empty-state h4 {
+            font-size: 20px;
+            margin-bottom: 10px;
+            color: #666;
+            transition: color 0.3s ease;
+        }
+
+        body.dark-mode .empty-state h4 {
+            color: #b8b8b8;
+        }
+
+        .empty-state p {
+            font-size: 14px;
+            margin: 0;
+            transition: color 0.3s ease;
+        }
+
+        body.dark-mode .empty-state p {
+            color: #b8b8b8;
+        }
+
+        /* Footer */
+        .dashboard-footer {
+            background: #1a2a6c;
+            color: white;
+            padding: 25px 0;
+            text-align: center;
+            position: relative;
+            z-index: 1;
+        }
+
+        .dashboard-footer p {
+            margin: 5px 0;
+            font-size: 13px;
+        }
+
+        .dashboard-footer .small {
+            font-size: 11px;
+            opacity: 0.8;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .page-header h2 {
+                font-size: 22px;
+            }
+
+            .search-filter-section {
+                padding: 20px;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+                width: 100%;
+            }
+
+            .btn-custom {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .table-responsive {
+                font-size: 11px;
+            }
+
+            .table thead th,
+            .table tbody td {
+                padding: 8px 10px;
+            }
+        }
+
+        /* ===================================
+           Print Styles - Optimized for Records Tables
+           =================================== */
+        @media print {
+            @page {
+                size: landscape;
+                margin: 10mm;
+            }
+
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                color-adjust: exact !important;
+            }
+
+            html, body {
+                background: #ffffff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                width: 100% !important;
+                height: auto !important;
+                overflow: visible !important;
+            }
+
+            /* Hide UI elements */
+            .top-navbar,
+            .search-filter-section,
+            .action-buttons,
+            .pagination-section,
+            .dashboard-footer,
+            .view-btn,
+            .empty-state {
+                display: none !important;
+            }
+
+            /* Main content optimization */
+            .main-content {
+                padding: 0 !important;
+            }
+
+            .page-header {
+                background: none !important;
+                box-shadow: none !important;
+                border: none !important;
+                padding: 10px 0 !important;
+                margin-bottom: 15px !important;
+            }
+
+            .page-header h2 {
+                font-size: 18px !important;
+                color: #1a2a6c !important;
+                margin-bottom: 5px !important;
+            }
+
+            .page-header p {
+                font-size: 12px !important;
+                color: #666 !important;
+            }
+
+            .records-section {
+                background: none !important;
+                box-shadow: none !important;
+                border: none !important;
+                padding: 0 !important;
+                border-radius: 0 !important;
+            }
+
+            /* Table optimization */
+            .table-responsive {
+                overflow: visible !important;
+                border-radius: 0 !important;
+            }
+
+            .table {
+                width: 100% !important;
+                margin-bottom: 0 !important;
+                border-collapse: collapse !important;
+            }
+
+            .table thead th {
+                background: #1a2a6c !important;
+                color: white !important;
+                font-weight: 700 !important;
+                font-size: 10px !important;
+                padding: 8px 12px !important;
+                border: 1px solid #1a2a6c !important;
+                white-space: normal !important;
+                cursor: default !important;
+                position: static !important;
+                text-align: left !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            .table thead th i {
+                display: none !important;
+            }
+
+            .table tbody td {
+                padding: 6px 12px !important;
+                font-size: 9px !important;
+                color: #333 !important;
+                border: 1px solid #ddd !important;
+                vertical-align: middle !important;
+                white-space: normal !important;
+                word-wrap: break-word !important;
+                word-break: break-word !important;
+                line-height: 1.3 !important;
+            }
+
+            .table tbody tr {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+
+            .table tbody tr:hover {
+                background-color: transparent !important;
+                transform: none !important;
+            }
+
+            .table tbody tr:nth-child(even) {
+                background-color: #f9f9f9 !important;
+            }
+
+            /* Badge styling for print */
+            .badge-blood {
+                border: 1px solid #ddd !important;
+                padding: 2px 8px !important;
+                font-size: 8px !important;
+                background: white !important;
+                color: #333 !important;
+            }
+
+            /* Ensure all columns are visible */
+            .table {
+                table-layout: auto !important;
+            }
+
+            .table thead th,
+            .table tbody td {
+                min-width: 50px !important;
+                max-width: none !important;
+            }
+
+            /* Prevent text overflow */
+            td, th {
+                overflow: visible !important;
+                text-overflow: clip !important;
+            }
+
+            /* Repeat header on each page */
+            thead {
+                display: table-header-group !important;
+            }
+
+            tfoot {
+                display: table-footer-group !important;
+            }
+
+            /* Print footer information */
+            .records-section::after {
+                content: "Diraj Blood Bank - Donor Records";
+                display: block;
+                text-align: center;
+                font-size: 9px;
+                color: #666;
+                margin-top: 20px;
+                padding-top: 10px;
+                border-top: 1px solid #ddd;
+            }
+        }
+
+        /* ===================================
+           Print Styles - Single Record A4 Portrait
+           =================================== */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 10mm;
+            }
+
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            html, body {
+                background: #ffffff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                width: 100% !important;
+                height: 100% !important;
+                overflow: hidden !important;
+            }
+
+            body > div {
+                width: 100% !important;
+                max-width: 100% !important;
+                height: auto !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+
+            /* Ensure single page printing */
+            body > div > div {
+                width: 100% !important;
+                max-width: 100% !important;
+                padding: 5mm !important;
+                margin: 0 !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+
+            /* Header styling */
+            body > div > div > div:first-child {
+                margin-bottom: 5mm !important;
+                padding-bottom: 3mm !important;
+                border-bottom: 1px solid #1a2a6c !important;
+            }
+
+            body > div > div > div:first-child h2 {
+                font-size: 16pt !important;
+                margin: 0 !important;
+            }
+
+            body > div > div > div:first-child p {
+                font-size: 9pt !important;
+                margin: 2px 0 0 0 !important;
+            }
+
+            /* Record info box */
+            body > div > div > div:nth-child(2) {
+                margin-bottom: 3mm !important;
+                padding: 2mm !important;
+                background: #f5f5f5 !important;
+            }
+
+            body > div > div > div:nth-child(2) strong {
+                font-size: 8pt !important;
+            }
+
+            /* Table styling */
+            body > div > div > table {
+                width: 100% !important;
+                border-collapse: collapse !important;
+                margin: 0 !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+                font-size: 7pt !important;
+            }
+
+            body > div > div > table tr {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+
+            body > div > div > table th {
+                background: #1a2a6c !important;
+                color: white !important;
+                font-weight: 700 !important;
+                font-size: 7pt !important;
+                padding: 2mm !important;
+                border: 1px solid #1a2a6c !important;
+                text-align: left !important;
+            }
+
+            body > div > div > table td {
+                padding: 1.5mm !important;
+                border: 1px solid #ddd !important;
+                vertical-align: top !important;
+                line-height: 1.2 !important;
+            }
+
+            body > div > div > table td:first-child {
+                font-weight: 600 !important;
+                color: #1a2a6c !important;
+                width: 35% !important;
+                font-size: 7pt !important;
+            }
+
+            body > div > div > table td:last-child {
+                width: 65% !important;
+                font-size: 7pt !important;
+            }
+
+            /* Footer styling */
+            body > div > div > div:last-child {
+                margin-top: 3mm !important;
+                padding-top: 2mm !important;
+                border-top: 1px solid #ddd !important;
+                font-size: 7pt !important;
+            }
+
+            body > div > div > div:last-child p {
+                margin: 0 !important;
+                font-size: 7pt !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Top Navbar -->
+    <nav class="top-navbar">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-7">
+                    <a href="index.html" class="navbar-brand-custom">
+                        <img src="logo.jpeg" alt="Diraj Blood Bank Logo">
+                        <div class="navbar-brand-text">
+                            <h1>Diraj Blood Bank</h1>
+                            <small>Management Information System</small>
+                        </div>
+                    </a>
+                </div>
+                <div class="col-md-5">
+                    <div class="navbar-info d-flex justify-content-end align-items-center gap-3">
+                        <div class="d-none d-md-block">
+                            <i class="bi bi-telephone-fill"></i> 0300-7508341, 0345-6508341<br>
+                            <i class="bi bi-geo-alt-fill"></i> Opposite DHO Hospital, Gojra Road, Jhang
+                        </div>
+                        <button class="dark-mode-toggle" onclick="toggleDarkMode()" title="Toggle Dark Mode">
+                            <i class="bi bi-moon" id="darkModeIcon"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <div class="container">
+            <!-- Page Header -->
+            <div class="page-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h2>👥 View Donor Records</h2>
+                        <p>View, search, filter, and export all donor consultation records</p>
+                    </div>
+                    <a href="index.html" class="btn btn-secondary">
+                        <i class="bi bi-arrow-left"></i> Back to Dashboard
+                    </a>
+                </div>
+            </div>
+
+            <!-- Search and Filter Section -->
+            <div class="search-filter-section">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <div class="search-box">
+                            <i class="bi bi-search"></i>
+                            <input type="text" id="searchInput" placeholder="Search by name, ID card, or bag number...">
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <select id="bloodGroupFilter" class="filter-select w-100">
+                            <option value="">All Blood Groups</option>
+                            <option value="A+">A+</option>
+                            <option value="A-">A-</option>
+                            <option value="B+">B+</option>
+                            <option value="B-">B-</option>
+                            <option value="AB+">AB+</option>
+                            <option value="AB-">AB-</option>
+                            <option value="O+">O+</option>
+                            <option value="O-">O-</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <select id="sexFilter" class="filter-select w-100">
+                            <option value="">All Sex</option>
+                            <option value="male">Male</option>
+                            <option value="female">Female</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="action-buttons">
+                            <button class="btn btn-primary" onclick="applyFilters()">
+                                <i class="bi bi-funnel"></i> Apply Filters
+                            </button>
+                            <button class="btn btn-secondary" onclick="resetFilters()">
+                                <i class="bi bi-x-circle"></i> Reset
+                            </button>
+                            <button class="btn btn-success" onclick="exportToExcel()">
+                                <i class="bi bi-file-earmark-excel"></i> Export Excel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Records Table -->
+            <div class="records-section">
+                <div class="table-responsive">
+                    <table class="table" id="recordsTable">
+                        <thead>
+                            <tr>
+                                <th onclick="sortTable('Record ID')">Record ID <i class="bi bi-arrow-down-up"></i></th>
+                                <th onclick="sortTable('Date')">Date <i class="bi bi-arrow-down-up"></i></th>
+                                <th onclick="sortTable('Donor Name')">Donor Name <i class="bi bi-arrow-down-up"></i></th>
+                                <th onclick="sortTable('Age')">Age <i class="bi bi-arrow-down-up"></i></th>
+                                <th onclick="sortTable('Sex')">Sex <i class="bi bi-arrow-down-up"></i></th>
+                                <th onclick="sortTable('ABO/RH')">Blood Group <i class="bi bi-arrow-down-up"></i></th>
+                                <th onclick="sortTable('ID Card No')">ID Card <i class="bi bi-arrow-down-up"></i></th>
+                                <th>Contact</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recordsTableBody">
+                            <!-- Records will be loaded here -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Empty State -->
+                <div id="emptyState" class="empty-state" style="display: none;">
+                    <i class="bi bi-inbox"></i>
+                    <h4>No Records Found</h4>
+                    <p>Try adjusting your search or filter criteria</p>
+                </div>
+
+                <!-- Pagination -->
+                <div class="pagination-section" id="paginationSection">
+                    <div class="pagination-info">
+                        Showing <span id="showingStart">0</span> to <span id="showingEnd">0</span> of <span id="totalRecords">0</span> records
+                    </div>
+                    <nav>
+                        <ul class="pagination" id="pagination">
+                            <!-- Pagination will be generated here -->
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- View Record Modal -->
+    <div class="modal fade" id="viewRecordModal" tabindex="-1" aria-labelledby="viewRecordModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="viewRecordModalLabel">Donor Record Details</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="modalBody">
+                    <!-- Record details will be loaded here -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="dashboard-footer">
+        <div class="container">
+            <p><strong>Diraj Blood Bank</strong> — Management Information System</p>
+            <p class="small">© 2024 Diraj Blood Bank. All rights reserved. | Version 2.0</p>
+            <p class="small">Opposite DHO Hospital, Gojra Road, Jhang | Contact: 0300-7508341, 0345-6508341</p>
+        </div>
+    </footer>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Global variables
+        let allRecords = [];
+        let filteredRecords = [];
+        let currentPage = 1;
+        const recordsPerPage = 10;
+        let sortColumn = '';
+        let sortDirection = 'asc';
+
+        // Dark Mode Toggle
+        function toggleDarkMode() {
+            document.body.classList.toggle('dark-mode');
+            const icon = document.getElementById('darkModeIcon');
+            
+            if (document.body.classList.contains('dark-mode')) {
+                icon.classList.remove('bi-moon');
+                icon.classList.add('bi-sun');
+                localStorage.setItem('darkMode', 'enabled');
+            } else {
+                icon.classList.remove('bi-sun');
+                icon.classList.add('bi-moon');
+                localStorage.setItem('darkMode', 'disabled');
+            }
+        }
+
+        // Initialize dark mode from localStorage
+        function initDarkMode() {
+            const darkMode = localStorage.getItem('darkMode');
+            if (darkMode === 'enabled') {
+                document.body.classList.add('dark-mode');
+                const icon = document.getElementById('darkModeIcon');
+                if (icon) {
+                    icon.classList.remove('bi-moon');
+                    icon.classList.add('bi-sun');
+                }
+            }
+        }
+
+        // Load records on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize dark mode
+            initDarkMode();
+            
+            // Check authentication
+            if (!AdminAuth.requireAuth()) {
+                return;
+            }
+            loadRecords();
+        });
+
+        // Load records from localStorage using BloodBankStorage
+        function loadRecords() {
+            if (typeof BloodBankStorage !== 'undefined') {
+                try {
+                    const records = BloodBankStorage.getRecords('donor');
+                    // Transform records to match existing table format
+                    allRecords = records.map(record => ({
+                        'Record ID': record.id,
+                        'Date': record.metadata.createdDate,
+                        'Time': record.metadata.createdTime,
+                        'User/Operator': record.metadata.operator,
+                        'Record Creation Timestamp': record.metadata.createdAt,
+                        'Donor Name': record.donorName,
+                        'Age': record.age,
+                        'Sex': record.sex,
+                        "Father's Name": record.fatherName,
+                        'ID Card No': record.idCard,
+                        'Donor Bag No': record.bagNo,
+                        'Contact No': record.contactNo,
+                        'Address': record.address,
+                        'HB (G/dl)': record.hb,
+                        'ABO/RH': record.bloodGroup,
+                        'Weight (kg)': record.weight,
+                        'Temp (°F)': record.temp,
+                        'BP (mmHg)': record.bp,
+                        'Q1 - Eaten in last 8 hours': record.q1,
+                        'Q2 - Donated 90 days ago': record.q2,
+                        'Q3 - Taken medicine recently': record.q3,
+                        'Q4 - Major disease history': record.q4,
+                        'Q5 - Operation in last 6 months': record.q5,
+                        'Q6 - Tattoo/ear piercing in last year': record.q6,
+                        'Q7 - Rabies vaccination/blood transfusion': record.q7,
+                        'Q8 - Blood tested positive for Hepatitis/HIV': record.q8,
+                        'Q9 - Malaria in last 3 years': record.q9,
+                        'Q10 - Pregnancy/breast feeding/abortion': record.q10,
+                        'Witness Name': record.witnessName,
+                        'Witness Phone': record.witnessPhone,
+                        'Witness Address': record.witnessAddress,
+                        'Witness CNIC': record.witnessCNIC,
+                        'Witness Relation': record.witnessRelation
+                    }));
+                    filteredRecords = [...allRecords];
+                    displayRecords();
+                } catch (e) {
+                    console.error('Error loading records:', e);
+                    showEmptyState();
+                }
+            } else {
+                // Fallback to old method if BloodBankStorage not available
+                const savedRecords = localStorage.getItem('donorExcelRecords');
+                if (savedRecords) {
+                    try {
+                        allRecords = JSON.parse(savedRecords);
+                        filteredRecords = [...allRecords];
+                        displayRecords();
+                    } catch (e) {
+                        console.error('Error loading records:', e);
+                        showEmptyState();
+                    }
+                } else {
+                    showEmptyState();
+                }
+            }
+        }
+
+        // Display records in table
+        function displayRecords() {
+            const tableBody = document.getElementById('recordsTableBody');
+            const emptyState = document.getElementById('emptyState');
+            const paginationSection = document.getElementById('paginationSection');
+
+            if (filteredRecords.length === 0) {
+                tableBody.innerHTML = '';
+                emptyState.style.display = 'block';
+                paginationSection.style.display = 'none';
+                return;
+            }
+
+            emptyState.style.display = 'none';
+            paginationSection.style.display = 'flex';
+
+            // Calculate pagination
+            const totalPages = Math.ceil(filteredRecords.length / recordsPerPage);
+            const startIndex = (currentPage - 1) * recordsPerPage;
+            const endIndex = Math.min(startIndex + recordsPerPage, filteredRecords.length);
+            const pageRecords = filteredRecords.slice(startIndex, endIndex);
+
+            // Update pagination info
+            document.getElementById('showingStart').textContent = startIndex + 1;
+            document.getElementById('showingEnd').textContent = endIndex;
+            document.getElementById('totalRecords').textContent = filteredRecords.length;
+
+            // Generate table rows
+            tableBody.innerHTML = pageRecords.map(record => `
+                <tr>
+                    <td><strong>${record['Record ID']}</strong></td>
+                    <td>${record['Date']}</td>
+                    <td>${record['Donor Name']}</td>
+                    <td>${record['Age']}</td>
+                    <td>${record['Sex']}</td>
+                    <td><span class="badge-blood ${getBloodGroupBadge(record['ABO/RH'])}">${record['ABO/RH'] || 'N/A'}</span></td>
+                    <td>${record['ID Card No']}</td>
+                    <td>${record['Contact No']}</td>
+                    <td>
+                        <button class="view-btn" onclick="viewRecord('${record['Record ID']}')" style="margin-right: 5px;">
+                            <i class="bi bi-eye"></i> View
+                        </button>
+                        <button class="view-btn" onclick="printRecord('${record['Record ID']}')" style="margin-right: 5px; background: #0d6efd;">
+                            <i class="bi bi-printer"></i> Print
+                        </button>
+                        <button class="view-btn" onclick="deleteRecord('${record['Record ID']}')" style="background: #dc3545;">
+                            <i class="bi bi-trash"></i> Delete
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+
+            // Generate pagination
+            generatePagination(totalPages);
+        }
+
+        // Get blood group badge class
+        function getBloodGroupBadge(bloodGroup) {
+            if (!bloodGroup) return 'badge-o-positive';
+            const bg = bloodGroup.toUpperCase().replace('VE', '+').replace('NEGATIVE', '-');
+            switch (bg) {
+                case 'A+': return 'badge-a-positive';
+                case 'A-': return 'badge-a-negative';
+                case 'B+': return 'badge-b-positive';
+                case 'B-': return 'badge-b-negative';
+                case 'AB+': return 'badge-ab-positive';
+                case 'AB-': return 'badge-ab-negative';
+                case 'O+': return 'badge-o-positive';
+                case 'O-': return 'badge-o-negative';
+                default: return 'badge-o-positive';
+            }
+        }
+
+        // Generate pagination
+        function generatePagination(totalPages) {
+            const pagination = document.getElementById('pagination');
+            let html = '';
+
+            // Previous button
+            html += `<li class="page-item ${currentPage === 1 ? 'disabled' : ''}">
+                <a class="page-link" href="#" onclick="changePage(${currentPage - 1})">Previous</a>
+            </li>`;
+
+            // Page numbers
+            for (let i = 1; i <= totalPages; i++) {
+                if (i === 1 || i === totalPages || (i >= currentPage - 2 && i <= currentPage + 2)) {
+                    html += `<li class="page-item ${i === currentPage ? 'active' : ''}">
+                        <a class="page-link" href="#" onclick="changePage(${i})">${i}</a>
+                    </li>`;
+                } else if (i === currentPage - 3 || i === currentPage + 3) {
+                    html += `<li class="page-item"><span class="page-link">...</span></li>`;
+                }
+            }
+
+            // Next button
+            html += `<li class="page-item ${currentPage === totalPages ? 'disabled' : ''}">
+                <a class="page-link" href="#" onclick="changePage(${currentPage + 1})">Next</a>
+            </li>`;
+
+            pagination.innerHTML = html;
+        }
+
+        // Change page
+        function changePage(page) {
+            const totalPages = Math.ceil(filteredRecords.length / recordsPerPage);
+            if (page < 1 || page > totalPages) return;
+            currentPage = page;
+            displayRecords();
+        }
+
+        // Apply filters
+        function applyFilters() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const bloodGroup = document.getElementById('bloodGroupFilter').value;
+            const sex = document.getElementById('sexFilter').value;
+
+            filteredRecords = allRecords.filter(record => {
+                const matchesSearch = !searchTerm || 
+                    record['Donor Name']?.toLowerCase().includes(searchTerm) ||
+                    record['ID Card No']?.toLowerCase().includes(searchTerm) ||
+                    record['Donor Bag No']?.toLowerCase().includes(searchTerm) ||
+                    record['Record ID']?.toLowerCase().includes(searchTerm);
+
+                const matchesBloodGroup = !bloodGroup || 
+                    record['ABO/RH']?.toUpperCase() === bloodGroup.toUpperCase();
+
+                const matchesSex = !sex || 
+                    record['Sex']?.toLowerCase() === sex.toLowerCase();
+
+                return matchesSearch && matchesBloodGroup && matchesSex;
+            });
+
+            currentPage = 1;
+            displayRecords();
+        }
+
+        // Reset filters
+        function resetFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('bloodGroupFilter').value = '';
+            document.getElementById('sexFilter').value = '';
+            filteredRecords = [...allRecords];
+            currentPage = 1;
+            sortColumn = '';
+            sortDirection = 'asc';
+            displayRecords();
+        }
+
+        // Sort table
+        function sortTable(column) {
+            if (sortColumn === column) {
+                sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
+            } else {
+                sortColumn = column;
+                sortDirection = 'asc';
+            }
+
+            filteredRecords.sort((a, b) => {
+                let valueA = a[column] || '';
+                let valueB = b[column] || '';
+
+                // Handle numeric values
+                if (column === 'Age') {
+                    valueA = parseFloat(valueA) || 0;
+                    valueB = parseFloat(valueB) || 0;
+                }
+
+                if (valueA < valueB) return sortDirection === 'asc' ? -1 : 1;
+                if (valueA > valueB) return sortDirection === 'asc' ? 1 : -1;
+                return 0;
+            });
+
+            displayRecords();
+        }
+
+        // View record details
+        function viewRecord(recordId) {
+            const record = allRecords.find(r => r['Record ID'] === recordId);
+            if (!record) return;
+
+            const modalBody = document.getElementById('modalBody');
+            modalBody.innerHTML = `
+                <div class="detail-row">
+                    <div class="detail-label">Record ID:</div>
+                    <div class="detail-value">${record['Record ID']}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Date:</div>
+                    <div class="detail-value">${record['Date']}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Time:</div>
+                    <div class="detail-value">${record['Time']}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">User/Operator:</div>
+                    <div class="detail-value">${record['User/Operator']}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Record Creation Timestamp:</div>
+                    <div class="detail-value">${record['Record Creation Timestamp']}</div>
+                </div>
+                <hr>
+                <div class="detail-row">
+                    <div class="detail-label">Donor Name:</div>
+                    <div class="detail-value">${record['Donor Name']}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Age:</div>
+                    <div class="detail-value">${record['Age']}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Sex:</div>
+                    <div class="detail-value">${record['Sex']}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Father's Name:</div>
+                    <div class="detail-value">${record["Father's Name"]}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">ID Card No:</div>
+                    <div class="detail-value">${record['ID Card No']}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Donor Bag No:</div>
+                    <div class="detail-value">${record['Donor Bag No']}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Contact No:</div>
+                    <div class="detail-value">${record['Contact No']}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Address:</div>
+                    <div class="detail-value">${record['Address']}</div>
+                </div>
+                <hr>
+                <div class="detail-row">
+                    <div class="detail-label">HB (G/dl):</div>
+                    <div class="detail-value">${record['HB (G/dl)']}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">ABO/RH:</div>
+                    <div class="detail-value">${record['ABO/RH']}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Weight (kg):</div>
+                    <div class="detail-value">${record['Weight (kg)']}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Temp (°F):</div>
+                    <div class="detail-value">${record['Temp (°F)']}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">BP (mmHg):</div>
+                    <div class="detail-value">${record['BP (mmHg)']}</div>
+                </div>
+                <hr>
+                <div class="detail-row">
+                    <div class="detail-label">Q1 - Eaten in last 8 hours:</div>
+                    <div class="detail-value">${record['Q1 - Eaten in last 8 hours']}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Q2 - Donated 90 days ago:</div>
+                    <div class="detail-value">${record['Q2 - Donated 90 days ago']}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Q3 - Taken medicine recently:</div>
+                    <div class="detail-value">${record['Q3 - Taken medicine recently']}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Q4 - Major disease history:</div>
+                    <div class="detail-value">${record['Q4 - Major disease history']}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Q5 - Operation in last 6 months:</div>
+                    <div class="detail-value">${record['Q5 - Operation in last 6 months']}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Q6 - Tattoo/ear piercing in last year:</div>
+                    <div class="detail-value">${record['Q6 - Tattoo/ear piercing in last year']}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Q7 - Rabies vaccination/blood transfusion:</div>
+                    <div class="detail-value">${record['Q7 - Rabies vaccination/blood transfusion']}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Q8 - Blood tested positive for Hepatitis/HIV:</div>
+                    <div class="detail-value">${record['Q8 - Blood tested positive for Hepatitis/HIV']}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Q9 - Malaria in last 3 years:</div>
+                    <div class="detail-value">${record['Q9 - Malaria in last 3 years']}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Q10 - Pregnancy/breast feeding/abortion:</div>
+                    <div class="detail-value">${record['Q10 - Pregnancy/breast feeding/abortion']}</div>
+                </div>
+                <hr>
+                <div class="detail-row">
+                    <div class="detail-label">Witness Name:</div>
+                    <div class="detail-value">${record['Witness Name']}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Witness Phone:</div>
+                    <div class="detail-value">${record['Witness Phone']}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Witness Address:</div>
+                    <div class="detail-value">${record['Witness Address']}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Witness CNIC:</div>
+                    <div class="detail-value">${record['Witness CNIC']}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Witness Relation:</div>
+                    <div class="detail-value">${record['Witness Relation']}</div>
+                </div>
+            `;
+
+            const modal = new bootstrap.Modal(document.getElementById('viewRecordModal'));
+            modal.show();
+        }
+
+        // Export to Excel
+        function exportToExcel() {
+            if (filteredRecords.length === 0) {
+                alert('No records to export');
+                return;
+            }
+
+            try {
+                // Use BloodBankStorage to export all donor records
+                if (typeof BloodBankStorage !== 'undefined') {
+                    const result = BloodBankStorage.exportToExcel('donor');
+                    if (result.success) {
+                        alert('Records exported successfully: ' + result.filename);
+                    } else {
+                        alert('Failed to export: ' + result.message);
+                    }
+                } else {
+                    // Fallback to direct export
+                    const ws = XLSX.utils.json_to_sheet(filteredRecords);
+                    const wb = XLSX.utils.book_new();
+                    XLSX.utils.book_append_sheet(wb, ws, 'Donor Records');
+                    
+                    const now = new Date();
+                    const dateStr = now.toISOString().split('T')[0];
+                    const filename = `Donor_Records_Export_${dateStr}.xlsx`;
+                    
+                    XLSX.writeFile(wb, filename);
+                }
+            } catch (error) {
+                console.error('Error exporting to Excel:', error);
+                alert('Error exporting to Excel. Please try again.');
+            }
+        }
+
+        // Delete record
+        function deleteRecord(recordId) {
+            if (!confirm('Are you sure you want to delete this record? This action cannot be undone.')) {
+                return;
+            }
+
+            if (typeof BloodBankStorage !== 'undefined') {
+                const result = BloodBankStorage.deleteRecord('donor', recordId);
+                if (result.success) {
+                    alert('Record deleted successfully');
+                    loadRecords(); // Reload records
+                } else {
+                    alert('Failed to delete record: ' + result.message);
+                }
+            } else {
+                // Fallback to old method
+                alert('BloodBankStorage not available. Please refresh the page.');
+            }
+        }
+
+        // Show empty state
+        function showEmptyState() {
+            document.getElementById('recordsTableBody').innerHTML = '';
+            document.getElementById('emptyState').style.display = 'block';
+            document.getElementById('paginationSection').style.display = 'none';
+        }
+
+        // Print record
+        function printRecord(recordId) {
+            const record = allRecords.find(r => r['Record ID'] === recordId);
+            if (!record) return;
+
+            // Create a printable container with compact styling
+            const printContainer = document.createElement('div');
+            printContainer.id = 'print-container';
+            printContainer.innerHTML = `
+                <div style="font-family: 'Poppins', sans-serif; padding: 5mm; max-width: 100%;">
+                    <div style="text-align: center; margin-bottom: 4mm; border-bottom: 1px solid #1a2a6c; padding-bottom: 2mm;">
+                        <h2 style="color: #1a2a6c; margin: 0; font-size: 14pt;">Diraj Blood Bank</h2>
+                        <p style="color: #666; margin: 1mm 0; font-size: 8pt;">Donor Record Details</p>
+                        <p style="color: #999; margin: 0; font-size: 7pt;">Opposite DHO Hospital, Gojra Road, Jhang | Contact: 0300-7508341, 0345-6508341</p>
+                    </div>
+                    <div style="margin-bottom: 2mm; background: #f5f5f5; padding: 1.5mm; border-radius: 2mm;">
+                        <strong style="color: #1a2a6c; font-size: 7pt;">Record ID:</strong> ${record['Record ID']} <strong style="color: #1a2a6c; font-size: 7pt;">Date:</strong> ${record['Date']} <strong style="color: #1a2a6c; font-size: 7pt;">Time:</strong> ${record['Time']}
+                    </div>
+                    <table style="width: 100%; border-collapse: collapse; margin: 0; font-size: 6pt;">
+                        <tr style="background: #1a2a6c; color: white;"><th style="padding: 1.5mm; text-align: left; border: 1px solid #1a2a6c; font-size: 6pt;">Field</th><th style="padding: 1.5mm; text-align: left; border: 1px solid #1a2a6c; font-size: 6pt;">Value</th></tr>
+                        <tr><td style="padding: 1mm; border: 1px solid #ddd; font-weight: 600; color: #1a2a6c; width: 30%; font-size: 6pt;">Donor Name</td><td style="padding: 1mm; border: 1px solid #ddd; font-size: 6pt;">${record['Donor Name']}</td></tr>
+                        <tr><td style="padding: 1mm; border: 1px solid #ddd; font-weight: 600; color: #1a2a6c; width: 30%; font-size: 6pt;">Age</td><td style="padding: 1mm; border: 1px solid #ddd; font-size: 6pt;">${record['Age']}</td></tr>
+                        <tr><td style="padding: 1mm; border: 1px solid #ddd; font-weight: 600; color: #1a2a6c; width: 30%; font-size: 6pt;">Sex</td><td style="padding: 1mm; border: 1px solid #ddd; font-size: 6pt;">${record['Sex']}</td></tr>
+                        <tr><td style="padding: 1mm; border: 1px solid #ddd; font-weight: 600; color: #1a2a6c; width: 30%; font-size: 6pt;">Father's Name</td><td style="padding: 1mm; border: 1px solid #ddd; font-size: 6pt;">${record["Father's Name"]}</td></tr>
+                        <tr><td style="padding: 1mm; border: 1px solid #ddd; font-weight: 600; color: #1a2a6c; width: 30%; font-size: 6pt;">ID Card No</td><td style="padding: 1mm; border: 1px solid #ddd; font-size: 6pt;">${record['ID Card No']}</td></tr>
+                        <tr><td style="padding: 1mm; border: 1px solid #ddd; font-weight: 600; color: #1a2a6c; width: 30%; font-size: 6pt;">Donor Bag No</td><td style="padding: 1mm; border: 1px solid #ddd; font-size: 6pt;">${record['Donor Bag No']}</td></tr>
+                        <tr><td style="padding: 1mm; border: 1px solid #ddd; font-weight: 600; color: #1a2a6c; width: 30%; font-size: 6pt;">Contact No</td><td style="padding: 1mm; border: 1px solid #ddd; font-size: 6pt;">${record['Contact No']}</td></tr>
+                        <tr><td style="padding: 1mm; border: 1px solid #ddd; font-weight: 600; color: #1a2a6c; width: 30%; font-size: 6pt;">Address</td><td style="padding: 1mm; border: 1px solid #ddd; font-size: 6pt;">${record['Address']}</td></tr>
+                        <tr><td style="padding: 1mm; border: 1px solid #ddd; font-weight: 600; color: #1a2a6c; width: 30%; font-size: 6pt;">HB (G/dl)</td><td style="padding: 1mm; border: 1px solid #ddd; font-size: 6pt;">${record['HB (G/dl)']}</td></tr>
+                        <tr><td style="padding: 1mm; border: 1px solid #ddd; font-weight: 600; color: #1a2a6c; width: 30%; font-size: 6pt;">ABO/RH</td><td style="padding: 1mm; border: 1px solid #ddd; font-size: 6pt;">${record['ABO/RH']}</td></tr>
+                        <tr><td style="padding: 1mm; border: 1px solid #ddd; font-weight: 600; color: #1a2a6c; width: 30%; font-size: 6pt;">Weight (kg)</td><td style="padding: 1mm; border: 1px solid #ddd; font-size: 6pt;">${record['Weight (kg)']}</td></tr>
+                        <tr><td style="padding: 1mm; border: 1px solid #ddd; font-weight: 600; color: #1a2a6c; width: 30%; font-size: 6pt;">Temp (°F)</td><td style="padding: 1mm; border: 1px solid #ddd; font-size: 6pt;">${record['Temp (°F)']}</td></tr>
+                        <tr><td style="padding: 1mm; border: 1px solid #ddd; font-weight: 600; color: #1a2a6c; width: 30%; font-size: 6pt;">BP (mmHg)</td><td style="padding: 1mm; border: 1px solid #ddd; font-size: 6pt;">${record['BP (mmHg)']}</td></tr>
+                        <tr><td style="padding: 1mm; border: 1px solid #ddd; font-weight: 600; color: #1a2a6c; width: 30%; font-size: 6pt;">Q1 - Eaten in last 8 hours</td><td style="padding: 1mm; border: 1px solid #ddd; font-size: 6pt;">${record['Q1 - Eaten in last 8 hours']}</td></tr>
+                        <tr><td style="padding: 1mm; border: 1px solid #ddd; font-weight: 600; color: #1a2a6c; width: 30%; font-size: 6pt;">Q2 - Donated 90 days ago</td><td style="padding: 1mm; border: 1px solid #ddd; font-size: 6pt;">${record['Q2 - Donated 90 days ago']}</td></tr>
+                        <tr><td style="padding: 1mm; border: 1px solid #ddd; font-weight: 600; color: #1a2a6c; width: 30%; font-size: 6pt;">Q3 - Taken medicine recently</td><td style="padding: 1mm; border: 1px solid #ddd; font-size: 6pt;">${record['Q3 - Taken medicine recently']}</td></tr>
+                        <tr><td style="padding: 1mm; border: 1px solid #ddd; font-weight: 600; color: #1a2a6c; width: 30%; font-size: 6pt;">Q4 - Major disease history</td><td style="padding: 1mm; border: 1px solid #ddd; font-size: 6pt;">${record['Q4 - Major disease history']}</td></tr>
+                        <tr><td style="padding: 1mm; border: 1px solid #ddd; font-weight: 600; color: #1a2a6c; width: 30%; font-size: 6pt;">Q5 - Operation in last 6 months</td><td style="padding: 1mm; border: 1px solid #ddd; font-size: 6pt;">${record['Q5 - Operation in last 6 months']}</td></tr>
+                        <tr><td style="padding: 1mm; border: 1px solid #ddd; font-weight: 600; color: #1a2a6c; width: 30%; font-size: 6pt;">Q6 - Tattoo/ear piercing in last year</td><td style="padding: 1mm; border: 1px solid #ddd; font-size: 6pt;">${record['Q6 - Tattoo/ear piercing in last year']}</td></tr>
+                        <tr><td style="padding: 1mm; border: 1px solid #ddd; font-weight: 600; color: #1a2a6c; width: 30%; font-size: 6pt;">Q7 - Rabies vaccination/blood transfusion</td><td style="padding: 1mm; border: 1px solid #ddd; font-size: 6pt;">${record['Q7 - Rabies vaccination/blood transfusion']}</td></tr>
+                        <tr><td style="padding: 1mm; border: 1px solid #ddd; font-weight: 600; color: #1a2a6c; width: 30%; font-size: 6pt;">Q8 - Blood tested positive for Hepatitis/HIV</td><td style="padding: 1mm; border: 1px solid #ddd; font-size: 6pt;">${record['Q8 - Blood tested positive for Hepatitis/HIV']}</td></tr>
+                        <tr><td style="padding: 1mm; border: 1px solid #ddd; font-weight: 600; color: #1a2a6c; width: 30%; font-size: 6pt;">Q9 - Malaria in last 3 years</td><td style="padding: 1mm; border: 1px solid #ddd; font-size: 6pt;">${record['Q9 - Malaria in last 3 years']}</td></tr>
+                        <tr><td style="padding: 1mm; border: 1px solid #ddd; font-weight: 600; color: #1a2a6c; width: 30%; font-size: 6pt;">Q10 - Pregnancy/breast feeding/abortion</td><td style="padding: 1mm; border: 1px solid #ddd; font-size: 6pt;">${record['Q10 - Pregnancy/breast feeding/abortion']}</td></tr>
+                        <tr><td style="padding: 1mm; border: 1px solid #ddd; font-weight: 600; color: #1a2a6c; width: 30%; font-size: 6pt;">Witness Name</td><td style="padding: 1mm; border: 1px solid #ddd; font-size: 6pt;">${record['Witness Name']}</td></tr>
+                        <tr><td style="padding: 1mm; border: 1px solid #ddd; font-weight: 600; color: #1a2a6c; width: 30%; font-size: 6pt;">Witness Phone</td><td style="padding: 1mm; border: 1px solid #ddd; font-size: 6pt;">${record['Witness Phone']}</td></tr>
+                        <tr><td style="padding: 1mm; border: 1px solid #ddd; font-weight: 600; color: #1a2a6c; width: 30%; font-size: 6pt;">Witness Address</td><td style="padding: 1mm; border: 1px solid #ddd; font-size: 6pt;">${record['Witness Address']}</td></tr>
+                        <tr><td style="padding: 1mm; border: 1px solid #ddd; font-weight: 600; color: #1a2a6c; width: 30%; font-size: 6pt;">Witness CNIC</td><td style="padding: 1mm; border: 1px solid #ddd; font-size: 6pt;">${record['Witness CNIC']}</td></tr>
+                        <tr><td style="padding: 1mm; border: 1px solid #ddd; font-weight: 600; color: #1a2a6c; width: 30%; font-size: 6pt;">Witness Relation</td><td style="padding: 1mm; border: 1px solid #ddd; font-size: 6pt;">${record['Witness Relation']}</td></tr>
+                        <tr><td style="padding: 1mm; border: 1px solid #ddd; font-weight: 600; color: #1a2a6c; width: 30%; font-size: 6pt;">User/Operator</td><td style="padding: 1mm; border: 1px solid #ddd; font-size: 6pt;">${record['User/Operator']}</td></tr>
+                        <tr><td style="padding: 1mm; border: 1px solid #ddd; font-weight: 600; color: #1a2a6c; width: 30%; font-size: 6pt;">Record Creation Timestamp</td><td style="padding: 1mm; border: 1px solid #ddd; font-size: 6pt;">${record['Record Creation Timestamp']}</td></tr>
+                    </table>
+                    <div style="text-align: center; margin-top: 2mm; padding-top: 1.5mm; border-top: 1px solid #ddd; color: #999; font-size: 6pt;">
+                        <p style="margin: 0;">© 2024 Diraj Blood Bank. All rights reserved. | Version 2.0</p>
+                        <p style="margin: 1mm 0 0 0;">This document is generated automatically from the Blood Bank Management System</p>
+                    </div>
+                </div>
+            `;
+
+            // Add to body temporarily
+            document.body.appendChild(printContainer);
+
+            // Print
+            const originalContent = document.body.innerHTML;
+            document.body.innerHTML = printContainer.innerHTML;
+            window.print();
+            document.body.innerHTML = originalContent;
+            
+            // Reload the page to restore functionality
+            location.reload();
+        }
+
+        // Search on Enter key
+        document.getElementById('searchInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                applyFilters();
+            }
+        });
+    </script>
+</body>
+</html>

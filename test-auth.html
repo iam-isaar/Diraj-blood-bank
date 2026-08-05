@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auth Diagnostic Test</title>
+    <script src="admin-auth.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        button {
+            background: #1a2a6c;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #2a3a8c;
+        }
+        input {
+            padding: 8px;
+            margin: 5px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        #console {
+            background: #1e1e1e;
+            color: #00ff00;
+            padding: 15px;
+            border-radius: 4px;
+            font-family: monospace;
+            max-height: 400px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+        .success { color: green; }
+        .error { color: red; }
+        .info { color: blue; }
+    </style>
+</head>
+<body>
+    <h1>🔐 Authentication System Diagnostic Test</h1>
+    
+    <div class="test-section">
+        <h2>1. Check LocalStorage</h2>
+        <button onclick="runLocalStorageTest()">Test LocalStorage</button>
+        <div id="localStorageResult"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>2. Test Password Hashing</h2>
+        <input type="text" id="testPassword" value="isaar@123" placeholder="Enter password to test">
+        <button onclick="runHashTest()">Test Hash Consistency</button>
+        <div id="hashResult"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>3. Test Login</h2>
+        <input type="text" id="loginUsername" value="isaar" placeholder="Username">
+        <input type="password" id="loginPassword" value="isaar@123" placeholder="Password">
+        <button onclick="runLoginTest()">Test Login</button>
+        <div id="loginResult"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>4. Test Username Change</h2>
+        <input type="password" id="currentPassword" value="isaar@123" placeholder="Current Password">
+        <input type="text" id="newUsername" value="testuser" placeholder="New Username">
+        <button onclick="runUsernameChangeTest()">Test Username Change</button>
+        <div id="usernameChangeResult"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>5. Test Password Change</h2>
+        <input type="password" id="currentPasswordPass" value="isaar@123" placeholder="Current Password">
+        <input type="password" id="newPassword" value="newpass123" placeholder="New Password">
+        <input type="password" id="confirmPassword" value="newpass123" placeholder="Confirm Password">
+        <button onclick="runPasswordChangeTest()">Test Password Change</button>
+        <div id="passwordChangeResult"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>6. Reset to Default</h2>
+        <button onclick="resetToDefault()">Reset Credentials to Default</button>
+        <div id="resetResult"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>Console Output</h2>
+        <button onclick="clearConsole()">Clear Console</button>
+        <div id="console"></div>
+    </div>
+    
+    <script>
+        // Override console.log to display in div
+        const originalConsoleLog = console.log;
+        const originalConsoleError = console.error;
+        const consoleDiv = document.getElementById('console');
+        
+        function addToConsole(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const className = type === 'error' ? 'error' : type === 'success' ? 'success' : 'info';
+            consoleDiv.innerHTML += `<div class="${className}">[${timestamp}] ${message}</div>`;
+            consoleDiv.scrollTop = consoleDiv.scrollHeight;
+        }
+        
+        console.log = function(...args) {
+            originalConsoleLog.apply(console, args);
+            addToConsole(args.join(' '), 'info');
+        };
+        
+        console.error = function(...args) {
+            originalConsoleError.apply(console, args);
+            addToConsole(args.join(' '), 'error');
+        };
+        
+        function clearConsole() {
+            consoleDiv.innerHTML = '';
+        }
+        
+        async function runLocalStorageTest() {
+            addToConsole('=== LOCALSTORAGE TEST ===', 'info');
+            AdminAuth.showLocalStorageData();
+            const credentials = localStorage.getItem('bloodbank_admin_credentials');
+            if (credentials) {
+                addToConsole('✓ Credentials found in localStorage', 'success');
+                const parsed = JSON.parse(credentials);
+                addToConsole('Username: ' + parsed.username, 'info');
+                addToConsole('Password Hash: ' + parsed.passwordHash, 'info');
+            } else {
+                addToConsole('✗ No credentials found in localStorage', 'error');
+            }
+        }
+        
+        async function runHashTest() {
+            addToConsole('=== HASH CONSISTENCY TEST ===', 'info');
+            const password = document.getElementById('testPassword').value;
+            const result = AdminAuth.diagnosePasswordHash(password);
+            if (result.consistency) {
+                addToConsole('✓ Hash function is consistent', 'success');
+            } else {
+                addToConsole('✗ Hash function is INCONSISTENT!', 'error');
+            }
+            if (result.match) {
+                addToConsole('✓ Input hash matches stored hash', 'success');
+            } else {
+                addToConsole('✗ Input hash does NOT match stored hash', 'error');
+            }
+        }
+        
+        async function runLoginTest() {
+            addToConsole('=== LOGIN TEST ===', 'info');
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+            const result = await AdminAuth.login(username, password);
+            if (result.success) {
+                addToConsole('✓ Login successful: ' + result.message, 'success');
+            } else {
+                addToConsole('✗ Login failed: ' + result.message, 'error');
+            }
+        }
+        
+        async function runUsernameChangeTest() {
+            addToConsole('=== USERNAME CHANGE TEST ===', 'info');
+            const currentPassword = document.getElementById('currentPassword').value;
+            const newUsername = document.getElementById('newUsername').value;
+            const result = await AdminAuth.changeUsername(currentPassword, newUsername);
+            if (result.success) {
+                addToConsole('✓ Username change successful: ' + result.message, 'success');
+            } else {
+                addToConsole('✗ Username change failed: ' + result.message, 'error');
+            }
+        }
+        
+        async function runPasswordChangeTest() {
+            addToConsole('=== PASSWORD CHANGE TEST ===', 'info');
+            const currentPassword = document.getElementById('currentPasswordPass').value;
+            const newPassword = document.getElementById('newPassword').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            const result = await AdminAuth.changePassword(currentPassword, newPassword, confirmPassword);
+            if (result.success) {
+                addToConsole('✓ Password change successful: ' + result.message, 'success');
+            } else {
+                addToConsole('✗ Password change failed: ' + result.message, 'error');
+            }
+        }
+        
+        function resetToDefault() {
+            addToConsole('=== RESET TO DEFAULT ===', 'info');
+            const result = AdminAuth.forceResetCredentials();
+            if (result.success) {
+                addToConsole('✓ Reset successful: ' + result.message, 'success');
+            } else {
+                addToConsole('✗ Reset failed: ' + result.message, 'error');
+            }
+        }
+        
+        // Run initial test on load
+        document.addEventListener('DOMContentLoaded', function() {
+            addToConsole('Diagnostic page loaded', 'info');
+            addToConsole('AdminAuth available: ' + (typeof AdminAuth !== 'undefined'), 'info');
+            runLocalStorageTest();
+        });
+    </script>
+</body>
+</html>
